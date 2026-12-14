@@ -166,7 +166,7 @@ export function PlayerView(props: {
           <${Spectrum} analyser=${props.analyser ?? null} playing=${playing} />
         </div>
         <div class="flex items-center gap-2">
-          <span class="w-9 shrink-0 text-right text-[10px] text-muted tabular-nums"
+          <span class="w-9 shrink-0 text-left text-[10px] text-muted tabular-nums"
             >${formatClock(playback.positionSeconds)}</span
           >
           <div class="flex-1">
@@ -184,7 +184,7 @@ export function PlayerView(props: {
               }}
             />
           </div>
-          <span class="w-9 shrink-0 text-[10px] text-muted tabular-nums"
+          <span class="w-9 shrink-0 text-right text-[10px] text-muted tabular-nums"
             >${duration === null ? '--:--' : formatClock(duration)}</span
           >
         </div>
