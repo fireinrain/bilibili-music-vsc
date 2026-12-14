@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import * as vscode from 'vscode';
 import type { HostToWebviewMessage, PlayerCommand, SearchView, ColorThemeId } from '../shared/protocol';
-import { resolveLocale, translate, type ResolvedLocale } from '../shared/i18n';
+import { resolveLocale, translate, type LocaleId, type ResolvedLocale } from '../shared/i18n';
 import { activeLyricIndex, parseLrc } from '../shared/lyrics';
 import { BilibiliAudioSourceResolver } from './application/audioSourceResolver';
 import { FavoritesService, toPlayableItem } from './application/favoritesService';
@@ -57,7 +57,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let settings: ExtensionSettings = readSettings(
     vscode.workspace.getConfiguration(SETTINGS_SECTION),
   );
-  let resolvedLocale: ResolvedLocale = resolveLocale(settings.locale, vscode.env.language);
+  let resolvedLocale: ResolvedLocale = resolveLocale(
+    settings.locale !== 'auto'
+      ? settings.locale
+      : (context.globalState.get<LocaleId | null>('bilibiliAudio.localeOverride', null) ??
+          'auto'),
+    vscode.env.language,
+  );
   const t = (text: string, params?: Record<string, string | number>): string =>
     translate(resolvedLocale, text, params);
   let mediaCache: DiskMediaCache | null = null;
@@ -66,7 +72,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(SETTINGS_SECTION)) {
         settings = readSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION));
-        resolvedLocale = resolveLocale(settings.locale, vscode.env.language);
+        resolvedLocale = resolveLocale(effectiveLocaleSetting(), vscode.env.language);
         void mediaCache?.setLimit(settings.cacheLimitMb * 1024 * 1024);
         statusBar?.applySettings({
           showTrack: settings.statusBarTrack,
@@ -264,7 +270,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.globalState.get<number>('bilibiliAudio.favoriteFolderId', 0) || null;
   let colorThemeOverride: ColorThemeId | null =
     context.globalState.get<ColorThemeId | null>('bilibiliAudio.colorThemeOverride', null);
+  let localeOverride: LocaleId | null =
+    context.globalState.get<LocaleId | null>('bilibiliAudio.localeOverride', null);
   let openCollectionId: string | null = null;
+
+  function effectiveLocaleSetting(): LocaleId {
+    return settings.locale !== 'auto' ? settings.locale : (localeOverride ?? 'auto');
+  }
 
   interface CommentsSessionState {
     trackId: string;
@@ -614,7 +626,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         preferWasmFfmpeg: current.preferWasmFfmpeg,
         favoriteFolderId: effectiveFavoriteFolderId(),
         locale: resolvedLocale,
-        localeSetting: current.locale,
+        localeSetting: effectiveLocaleSetting(),
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -1719,13 +1731,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           .update('preferWasmFfmpeg', command.value, vscode.ConfigurationTarget.Global);
         postSettingsState();
         return;
-      case 'settings/setLocale':
-        await vscode.workspace
-          .getConfiguration(SETTINGS_SECTION)
-          .update('locale', command.value, vscode.ConfigurationTarget.Global);
-        resolvedLocale = resolveLocale(command.value, vscode.env.language);
+      case 'settings/setLocale': {
+        try {
+          await vscode.workspace
+            .getConfiguration(SETTINGS_SECTION)
+            .update('locale', command.value, vscode.ConfigurationTarget.Global);
+          localeOverride = null;
+          void context.globalState.update('bilibiliAudio.localeOverride', undefined);
+        } catch (error) {
+          logger.error('failed to persist the locale', error);
+          localeOverride = command.value;
+          void context.globalState.update('bilibiliAudio.localeOverride', command.value);
+          post({
+            type: 'toast',
+            message: '语言已应用，并保存在扩展存储中',
+            level: 'info',
+          });
+        }
+        resolvedLocale = resolveLocale(effectiveLocaleSetting(), vscode.env.language);
         postSettingsState();
         return;
+      }
       case 'openSettings':
         await vscode.commands.executeCommand(
           'workbench.action.openSettings',
