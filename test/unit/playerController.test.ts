@@ -80,7 +80,13 @@ class FakePreparer implements PlaybackPreparer {
   }
 }
 
-function setup(initial: { volume?: number; muted?: boolean; speed?: number } = {}): {
+function setup(
+  initial: { volume?: number; muted?: boolean; speed?: number } = {},
+  hooks: {
+    resumePosition?: (item: PlayableItem) => number | undefined;
+    onTrackCompleted?: (itemId: string) => void;
+  } = {},
+): {
   controller: PlayerController;
   output: FakeOutput;
   preparer: FakePreparer;
@@ -107,6 +113,8 @@ function setup(initial: { volume?: number; muted?: boolean; speed?: number } = {
     initial,
     onChange: (view) => views.push(view),
     onTrackStarted: (item) => started.push(item.id),
+    resumePosition: hooks.resumePosition,
+    onTrackCompleted: hooks.onTrackCompleted,
     preferences: { save: (volume, muted, speed) => saved.push([volume, muted, speed]) },
   });
   return { controller, output, preparer, service, views, saved, started };
@@ -195,6 +203,21 @@ describe('PlayerController', () => {
     preparer.error = new PlayerError('PLAYBACK_ABORTED', 'cancelled');
     await controller.playTrack(0);
     expect(controller.view.status).not.toBe('error');
+  });
+
+  it('resumes a saved position', async () => {
+    const { controller, preparer } = setup({}, { resumePosition: () => 42 });
+    await controller.playTrack(0);
+    expect(preparer.prepareCalls.at(-1)).toEqual({ startSeconds: 42 });
+    expect(controller.view.positionSeconds).toBe(42);
+  });
+
+  it('reports completed tracks', async () => {
+    const completed: string[] = [];
+    const { controller } = setup({}, { onTrackCompleted: (itemId) => completed.push(itemId) });
+    await controller.playTrack(0);
+    await controller.onEnded();
+    expect(completed).toHaveLength(1);
   });
 
   it('restarts transcoding from the seek target', async () => {

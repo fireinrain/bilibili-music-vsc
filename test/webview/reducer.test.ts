@@ -22,6 +22,10 @@ function apply(message: HostToWebviewMessage) {
 }
 
 describe('webview reducer', () => {
+  it('starts on the player tab', () => {
+    expect(initialState.tab).toBe('player');
+  });
+
   it('applies a full snapshot', () => {
     const state = apply({
       type: 'state/snapshot',

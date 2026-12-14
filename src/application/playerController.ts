@@ -51,6 +51,8 @@ export interface PlayerControllerOptions {
   preferences?: PlayerPreferences;
   onChange?: (view: PlayerView) => void;
   onTrackStarted?: (item: PlayableItem) => void;
+  onTrackCompleted?: (itemId: string) => void;
+  resumePosition?: (item: PlayableItem) => number | undefined;
   initial?: { volume?: number; muted?: boolean; speed?: number };
 }
 
@@ -62,6 +64,8 @@ export class PlayerController {
   private readonly preferences: PlayerPreferences | undefined;
   private readonly onChange: ((view: PlayerView) => void) | undefined;
   private readonly onTrackStarted: ((item: PlayableItem) => void) | undefined;
+  private readonly onTrackCompleted: ((itemId: string) => void) | undefined;
+  private readonly resumePosition: ((item: PlayableItem) => number | undefined) | undefined;
 
   private status: PlaybackStatus = 'idle';
   private volume: number;
@@ -83,6 +87,8 @@ export class PlayerController {
     this.preferences = options.preferences;
     this.onChange = options.onChange;
     this.onTrackStarted = options.onTrackStarted;
+    this.onTrackCompleted = options.onTrackCompleted;
+    this.resumePosition = options.resumePosition;
     this.volume = clamp(options.initial?.volume ?? 0.7, 0, 1);
     this.muted = options.initial?.muted ?? false;
     this.speed = clamp(options.initial?.speed ?? 1, 0.25, 4);
@@ -108,12 +114,21 @@ export class PlayerController {
     }
     const current = this.queue.view.currentItem;
     const requestId = ++this.requestId;
-    const startSeconds = this.pendingStartSeconds ?? undefined;
-    this.pendingStartSeconds = null;
     if (!current) {
+      this.pendingStartSeconds = null;
       this.status = 'idle';
       this.emit();
       return;
+    }
+
+    let startSeconds = this.pendingStartSeconds ?? this.resumePosition?.(current) ?? undefined;
+    this.pendingStartSeconds = null;
+    if (
+      startSeconds !== undefined &&
+      current.durationSeconds !== undefined &&
+      startSeconds >= current.durationSeconds - 10
+    ) {
+      startSeconds = undefined;
     }
 
     this.status = 'resolving';
@@ -216,6 +231,10 @@ export class PlayerController {
   }
 
   async onEnded(): Promise<void> {
+    const finished = this.queue.view.currentItem;
+    if (finished) {
+      this.onTrackCompleted?.(finished.id);
+    }
     const index = this.queue.autoNext();
     if (index === null) {
       this.status = 'ended';

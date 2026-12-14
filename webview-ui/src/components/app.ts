@@ -18,9 +18,9 @@ import { SearchView } from './searchView';
 import { SettingsView } from './settingsView';
 
 const TAB_ITEMS: ReadonlyArray<{ id: TabId; label: string }> = [
+  { id: 'player', label: '播放' },
   { id: 'popular', label: '热门' },
   { id: 'search', label: '搜索' },
-  { id: 'player', label: '播放' },
   { id: 'recent', label: '最近' },
   { id: 'library', label: '收藏' },
   { id: 'settings', label: '设置' },
@@ -34,6 +34,7 @@ export function App() {
   const pauseReportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seekableReport = useRef<boolean | null>(null);
   const seekableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const appliedSeekId = useRef(0);
   const lastTimeUpdate = useRef(0);
   const session = state.session;
   const playback = state.playback;
@@ -186,11 +187,16 @@ export function App() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !state.seekRequest) {
+    const seek = state.seekRequest;
+    if (!audio || !seek || seek.id === appliedSeekId.current) {
       return;
     }
-    audio.currentTime = state.seekRequest.positionSeconds;
-  }, [state.seekRequest?.id]);
+    if (state.wasmBusy || !audio.src) {
+      return;
+    }
+    appliedSeekId.current = seek.id;
+    audio.currentTime = seek.positionSeconds;
+  }, [state.seekRequest?.id, state.wasmBusy]);
 
   const send = (command: PlayerCommand): void => {
     postToHost({ type: 'command', command });

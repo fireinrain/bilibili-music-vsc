@@ -494,8 +494,27 @@ describe('AudioGateway transcoding', () => {
     expect(calls[0]?.headers.Range).toBeUndefined();
   });
 
-  it('answers HEAD without spawning FFmpeg', async () => {
+  it('passes the start position to FFmpeg', async () => {
     const { fetchImpl } = upstream();
+    const spawnCalls: Array<readonly string[]> = [];
+    const { gateway, port } = await startGateway({
+      upstreamFetch: fetchImpl,
+      ffmpegSpawn: (_command, args) => {
+        spawnCalls.push(args);
+        return new FakeFfmpegChild();
+      },
+    });
+    const resource = gateway.registerMedia(
+      { url: 'https://upos.example.bilivideo.com/a.m4s' },
+      { transcode: { ffmpegPath: '/usr/bin/ffmpeg', startSeconds: 30 } },
+    );
+    await request(port, resource.path);
+
+    const args = spawnCalls[0] ?? [];
+    expect(args[args.indexOf('-ss') + 1]).toBe('30');
+  });
+
+  it('answers HEAD without spawning FFmpeg', async () => {    const { fetchImpl } = upstream();
     const spawnCalls: string[] = [];
     const { gateway, port } = await startGateway({
       upstreamFetch: fetchImpl,

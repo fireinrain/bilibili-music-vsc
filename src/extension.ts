@@ -31,6 +31,7 @@ import { BilibiliProvider } from './providers/bilibili/bilibiliProvider';
 import { parseBilibiliInput } from './providers/bilibili/bilibiliUrlParser';
 import { PlayerStateRepository } from './storage/playerStateRepository';
 import { SecretRepository } from './storage/secretRepository';
+import { ResumePositionStore } from './storage/resumePositionStore';
 import { PlayerStatusBar } from './statusbar/playerStatusBar';
 import { Logger } from './utils/logger';
 import { renderQrSvg } from './utils/qrCode';
@@ -101,6 +102,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     store: (key, value) => context.secrets.store(key, value),
     delete: (key) => context.secrets.delete(key),
   });
+
+  const resumeStore = new ResumePositionStore(context.globalState);
 
   const http = new BilibiliHttpClient({
     cookieProvider: () => {
@@ -237,6 +240,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let currentTrackId: string | null = null;
   let retriedTrackId: string | null = null;
   let preferSystemTranscode = false;
+  let lastResumeSaveAt = 0;
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -259,6 +263,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       retriedTrackId = null;
       recordHistory(item);
     },
+    onTrackCompleted: (itemId) => {
+      resumeStore.clear(itemId);
+    },
+    resumePosition: (item) => resumeStore.get(item.id),
     onChange: (view) => {
       post({
         type: 'playback/status',
@@ -1302,6 +1310,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (trackId === queue.view.currentItem?.id) {
         player.onTimeUpdate(position, duration);
         updateStatusBarLyric();
+        const now = Date.now();
+        if (
+          now - lastResumeSaveAt > 5000 &&
+          duration > 0 &&
+          position > 5 &&
+          position < duration - 10
+        ) {
+          lastResumeSaveAt = now;
+          resumeStore.set(trackId, position);
+        }
       }
     },
     onAudioState: (trackId, playing) => {
