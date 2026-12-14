@@ -1008,7 +1008,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
   }
 
-  async function favoriteToDefault(): Promise<void> {
+  async function favoriteToDefault(currentlyFavorite: boolean): Promise<void> {
     const item = queue.view.currentItem;
     if (!item) {
       post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
@@ -1038,7 +1038,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
     const ids = await favoriteIdsFor(target.mediaId);
     const keys = favoriteKeys(item);
-    const already = keys.some((key) => ids.has(key));
+    const already = currentlyFavorite;
 
     await provider.dealFavoriteResource(target.mediaId, item.aid, !already, csrf);
     for (const key of keys) {
@@ -1337,7 +1337,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         postCollectionDetail(command.collectionId);
         return;
       case 'toggleFavorite':
-        await favoriteToDefault();
+        await favoriteToDefault(command.currentlyFavorite);
         return;
       case 'favorite/selectTarget': {
         await session.initialize();
@@ -1656,7 +1656,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     runSearch,
     syncFavorites,
     importPlaylist,
-    favoriteToDefault,
+    favoriteToDefault: () => {
+      const current = queue.view.currentItem;
+      return favoriteToDefault(current ? favorites.isFavorite(current) : false);
+    },
     favoriteToBilibili,
     startQrLogin,
     promptSetCookie,

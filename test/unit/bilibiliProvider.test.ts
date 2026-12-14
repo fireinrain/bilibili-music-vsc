@@ -315,7 +315,7 @@ describe('BilibiliProvider', () => {
       { aid: 1 },
       { aid: 2, bvid: 'BV2' },
     ]);
-    expect(calls.at(-1)?.options?.query).toEqual({ media_id: 9 });
+    expect(calls.at(-1)?.options?.query).toEqual({ media_id: 9, platform: 'web' });
   });
 
   it('rejects an invalid favorite folder id', async () => {

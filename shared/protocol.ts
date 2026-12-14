@@ -255,7 +255,7 @@ export type PlayerCommand =
   | { type: 'library/createRemote' }
   | { type: 'library/deleteRemote'; collectionId: string }
   | { type: 'library/addRemote' }
-  | { type: 'toggleFavorite' }
+  | { type: 'toggleFavorite'; currentlyFavorite: boolean }
   | { type: 'favoriteToBilibili' }
   | { type: 'favorite/selectTarget' }
   | { type: 'importPlaylist' }
@@ -393,7 +393,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'library/createRemote': {},
   'library/deleteRemote': { collectionId: 'string' },
   'library/addRemote': {},
-  toggleFavorite: {},
+  toggleFavorite: { currentlyFavorite: 'boolean' },
   favoriteToBilibili: {},
   'favorite/selectTarget': {},
   importPlaylist: {},

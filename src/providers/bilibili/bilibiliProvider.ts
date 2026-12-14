@@ -197,7 +197,7 @@ export class BilibiliProvider implements MediaProvider {
       throw new PlayerError('INVALID_INPUT', '收藏夹 ID 无效。');
     }
     const json = await this.http.getJson('/x/v3/fav/resource/ids', {
-      query: { media_id: mediaId },
+      query: { media_id: mediaId, platform: 'web' },
       signal,
     });
     return mapFavoriteResourceIds(json.data);

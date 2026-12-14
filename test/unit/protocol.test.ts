@@ -154,8 +154,17 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'favorite/selectTarget' } }),
     ).toEqual({ type: 'command', command: { type: 'favorite/selectTarget' } });
     expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'toggleFavorite', currentlyFavorite: true },
+      }),
+    ).toEqual({
+      type: 'command',
+      command: { type: 'toggleFavorite', currentlyFavorite: true },
+    });
+    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'toggleFavorite' } }),
-    ).toEqual({ type: 'command', command: { type: 'toggleFavorite' } });
+    ).toBeNull();
     expect(
       parseWebviewMessage({ type: 'command', command: { type: 'library/createRemote' } }),
     ).toEqual({ type: 'command', command: { type: 'library/createRemote' } });
