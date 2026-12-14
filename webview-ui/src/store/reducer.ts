@@ -10,7 +10,6 @@ export type WebviewAction =
   | { type: 'ui/tab'; tab: TabId }
   | { type: 'ui/dismissToast' }
   | { type: 'ui/closeAuth' }
-  | { type: 'ui/closeDetail' }
   | { type: 'ui/libraryFilter'; value: string }
   | { type: 'ui/dismissImport' }
   | { type: 'ui/wasmBusy'; value: boolean }
@@ -26,8 +25,6 @@ export function reducer(state: WebviewState, action: WebviewAction): WebviewStat
       return { ...state, toast: null };
     case 'ui/closeAuth':
       return { ...state, auth: null };
-    case 'ui/closeDetail':
-      return { ...state, libraryDetail: null };
     case 'ui/libraryFilter':
       return { ...state, libraryFilter: action.value };
     case 'ui/dismissImport':

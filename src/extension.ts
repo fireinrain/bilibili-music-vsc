@@ -1329,6 +1329,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'library/open':
         postCollectionDetail(command.collectionId);
         return;
+      case 'library/close':
+        post({ type: 'library/detail', detail: null });
+        return;
       case 'library/removeItem':
         favorites.removeItem(command.collectionId, command.itemId);
         postCollectionDetail(command.collectionId);

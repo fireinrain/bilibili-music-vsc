@@ -495,17 +495,16 @@ describe('LibraryView', () => {
         syncState=${null}
         onDismissImport=${() => undefined}
         send=${(command: PlayerCommand) => commands.push(command)}
-        onCloseDetail=${() => undefined}
       />`,
     );
 
-    root.querySelector<HTMLButtonElement>('button[aria-label="查看歌曲"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="收起歌曲"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="收藏当前"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="Song"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="从队列移除"]')?.click();
 
     expect(commands).toEqual([
-      { type: 'library/open', collectionId: 'f1' },
+      { type: 'library/close' },
       { type: 'favoriteToBilibili' },
       { type: 'library/play', collectionId: 'f1', index: 0 },
       { type: 'library/removeItem', collectionId: 'f1', itemId: 't1' },
@@ -529,7 +528,6 @@ describe('LibraryView', () => {
         syncState=${null}
         onDismissImport=${() => undefined}
         send=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
     expect(root.textContent).toContain('Rock');
@@ -555,7 +553,6 @@ describe('LibraryView', () => {
         syncState=${null}
         onDismissImport=${() => undefined}
         send=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
     expect(root.textContent).toContain('Rain');
@@ -574,7 +571,6 @@ describe('LibraryView', () => {
         syncState=${null}
         onDismissImport=${() => undefined}
         send=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
     const input = root.querySelector<HTMLInputElement>('input[aria-label="过滤收藏"]');
@@ -598,7 +594,6 @@ describe('LibraryView', () => {
         onFilterChange=${() => undefined}
         onDismissImport=${() => undefined}
         send=${(command: PlayerCommand) => commands.push(command)}
-        onCloseDetail=${() => undefined}
       />`,
     );
     expect(root.textContent).toContain('正在导入 2/10');
@@ -621,7 +616,6 @@ describe('LibraryView', () => {
           dismissed += 1;
         }}
         send=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
     expect(root.textContent).toContain('导入完成：8/10');
@@ -644,7 +638,6 @@ describe('LibraryView', () => {
         onFilterChange=${() => undefined}
         onDismissImport=${() => undefined}
         send=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
     expect(root.textContent).toContain('同步中…');

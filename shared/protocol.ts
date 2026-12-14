@@ -250,6 +250,7 @@ export type PlayerCommand =
   | { type: 'library/sync'; collectionId: string }
   | { type: 'library/play'; collectionId: string; index: number }
   | { type: 'library/open'; collectionId: string }
+  | { type: 'library/close' }
   | { type: 'library/removeItem'; collectionId: string; itemId: string }
   | { type: 'library/createRemote' }
   | { type: 'library/deleteRemote'; collectionId: string }
@@ -387,6 +388,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'library/sync': { collectionId: 'string' },
   'library/play': { collectionId: 'string', index: 'index' },
   'library/open': { collectionId: 'string' },
+  'library/close': {},
   'library/removeItem': { collectionId: 'string', itemId: 'string' },
   'library/createRemote': {},
   'library/deleteRemote': { collectionId: 'string' },

@@ -364,7 +364,6 @@ export function App() {
             onFilterChange=${(value: string) => dispatch({ type: 'ui/libraryFilter', value })}
             onDismissImport=${() => dispatch({ type: 'ui/dismissImport' })}
             send=${send}
-            onCloseDetail=${() => dispatch({ type: 'ui/closeDetail' })}
           />`
         : null}
       ${state.tab === 'settings'

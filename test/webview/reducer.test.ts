@@ -118,8 +118,6 @@ describe('webview reducer', () => {
       detail: { collectionId: 'f1', name: 'F', items: [] },
     });
     expect(state.libraryDetail?.collectionId).toBe('f1');
-    state = reducer(state, { type: 'ui/closeDetail' });
-    expect(state.libraryDetail).toBeNull();
 
     state = apply({
       type: 'settings/state',

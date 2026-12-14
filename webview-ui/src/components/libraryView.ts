@@ -32,7 +32,6 @@ export function LibraryView(props: {
   onFilterChange: (value: string) => void;
   onDismissImport: () => void;
   send: (command: PlayerCommand) => void;
-  onCloseDetail: () => void;
 }) {
   const query = props.filter.trim().toLowerCase();
   const matches = (value: string | undefined): boolean =>
@@ -124,7 +123,9 @@ export function LibraryView(props: {
         />`
       : html`<div class="flex flex-col gap-px">
           ${collections.map(
-            (collection) => html`<div
+            (collection) => {
+              const isOpen = props.detail?.collectionId === collection.id;
+              return html`<div
               class="bm-collection-row group flex items-center gap-2 rounded-md p-1.5 hover:bg-[var(--vscode-list-hoverBackground)]"
               key=${collection.id}
             >
@@ -149,9 +150,14 @@ export function LibraryView(props: {
               </div>
               <${IconButton}
                 icon="list"
-                title="查看歌曲"
+                title=${isOpen ? '收起歌曲' : '查看歌曲'}
+                active=${isOpen}
                 onClick=${() =>
-                  props.send({ type: 'library/open', collectionId: collection.id })}
+                  props.send(
+                    isOpen
+                      ? { type: 'library/close' }
+                      : { type: 'library/open', collectionId: collection.id },
+                  )}
               />
               ${collection.remoteMediaId !== undefined
                 ? html`<${IconButton}
@@ -173,7 +179,8 @@ export function LibraryView(props: {
                 onClick=${() =>
                   props.send({ type: 'library/play', collectionId: collection.id, index: 0 })}
               />
-            </div>`,
+              </div>`;
+            },
           )}
         </div>`}
 
@@ -191,11 +198,6 @@ export function LibraryView(props: {
                       props.send({ type: 'library/deleteRemote', collectionId: detail.collectionId })}
                   />`
                 : null}
-              <${IconButton}
-                icon="close"
-                title="关闭收藏夹详情"
-                onClick=${props.onCloseDetail}
-              />
             </div>
           </header>
           <div class="flex flex-col gap-px">
