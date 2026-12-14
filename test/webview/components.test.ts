@@ -65,6 +65,7 @@ describe('PlayerView', () => {
     expect(root.textContent).toContain('Artist');
     expect(root.textContent).toContain('first');
     expect(root.querySelector('.bm-lyric-line.is-active')?.textContent).toContain('second');
+    expect(root.querySelector('.bm-lyric-line.is-active')?.className).toContain('text-[15px]');
     expect(root.querySelector('button[aria-label="暂停"]')).not.toBeNull();
 
     root.querySelector<HTMLButtonElement>('button[aria-label="队列"]')?.click();

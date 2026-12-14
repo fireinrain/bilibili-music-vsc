@@ -23,12 +23,31 @@ export function LyricsPanel(props: {
     if (!container || active < 0) {
       return;
     }
-    const element = container.querySelector<HTMLElement>(`[data-lyric-index="${active}"]`);
-    if (!element) {
+
+    const center = (): void => {
+      const current = containerRef.current;
+      if (!current) {
+        return;
+      }
+      const element = current.querySelector<HTMLElement>(`[data-lyric-index="${active}"]`);
+      if (!element) {
+        return;
+      }
+      const containerRect = current.getBoundingClientRect();
+      const elementRect = element.getBoundingClientRect();
+      const delta =
+        elementRect.top - containerRect.top - containerRect.height / 2 + elementRect.height / 2;
+      current.scrollTop = Math.max(0, current.scrollTop + delta);
+    };
+
+    center();
+
+    if (typeof ResizeObserver !== 'function') {
       return;
     }
-    const top = element.offsetTop - container.clientHeight / 2 + element.clientHeight / 2;
-    container.scrollTop = Math.max(0, top);
+    const observer = new ResizeObserver(() => center());
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [active]);
 
   if (!lyrics || lyrics.lines.length === 0) {
@@ -87,7 +106,7 @@ export function LyricsPanel(props: {
         (line, index) => html`<p
           key=${index}
           data-lyric-index=${index}
-          class=${`bm-lyric-line m-0 text-center text-[12.5px] leading-relaxed transition-opacity ${index === active ? 'is-active font-semibold text-accent opacity-100' : 'opacity-50'}`}
+          class=${`bm-lyric-line m-0 text-center text-[12.5px] leading-relaxed transition-all duration-200 ${index === active ? 'is-active text-[15px] font-semibold text-accent opacity-100' : 'opacity-50'}`}
         >
           ${line.text}
         </p>`,
