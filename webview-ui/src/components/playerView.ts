@@ -161,11 +161,11 @@ export function PlayerView(props: {
     <div
       class="flex flex-none flex-col gap-1 border-t border-line bg-surface px-3.5 pb-2.5 pt-2 shadow-[0_-10px_24px_rgba(0,0,0,0.16)]"
     >
-      <div class="flex flex-col gap-1">
+      <div class="bm-progress flex flex-col gap-1">
         <div class="relative h-8 w-full">
           <${Spectrum} analyser=${props.analyser ?? null} playing=${playing} />
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1">
           <span class="w-9 shrink-0 text-left text-[10px] text-muted tabular-nums"
             >${formatClock(playback.positionSeconds)}</span
           >
