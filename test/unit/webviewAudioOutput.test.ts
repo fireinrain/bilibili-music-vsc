@@ -7,7 +7,7 @@ describe('WebviewAudioOutput', () => {
     const messages: HostToWebviewMessage[] = [];
     const output = new WebviewAudioOutput((message) => messages.push(message));
 
-    await output.play('http://127.0.0.1:1234/media/token', 't1');
+    await output.play('http://127.0.0.1:1234/media/token', 't1', 'system', 42);
     output.seek(12);
     output.stop();
     output.pause();
@@ -18,7 +18,12 @@ describe('WebviewAudioOutput', () => {
     expect(messages).toEqual([
       {
         type: 'playback/session',
-        session: { trackId: 't1', mediaUrl: 'http://127.0.0.1:1234/media/token' },
+        session: {
+          trackId: 't1',
+          mediaUrl: 'http://127.0.0.1:1234/media/token',
+          transcode: 'system',
+          startSeconds: 42,
+        },
       },
       { type: 'playback/seek', positionSeconds: 12 },
       { type: 'playback/stopped' },

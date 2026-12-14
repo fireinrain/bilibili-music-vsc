@@ -428,7 +428,9 @@ export class AudioGateway {
       return;
     }
 
-    const cacheKey = session.cacheKey ? `${session.cacheKey}:mp3` : null;
+    const startSeconds = transcode.startSeconds ?? 0;
+    const cacheKey =
+      session.cacheKey && startSeconds === 0 ? `${session.cacheKey}:mp3` : null;
     if (cacheKey && this.mediaCache) {
       const cached = this.mediaCache.lookup(cacheKey);
       if (cached) {
@@ -468,8 +470,15 @@ export class AudioGateway {
             this.logger(`ffmpeg: ${text}`);
           }
         },
-        ...(transcode.bitrateKbps !== undefined
-          ? { transcodeOptions: { bitrateKbps: transcode.bitrateKbps } }
+        ...(transcode.bitrateKbps !== undefined || startSeconds > 0
+          ? {
+              transcodeOptions: {
+                ...(transcode.bitrateKbps !== undefined
+                  ? { bitrateKbps: transcode.bitrateKbps }
+                  : {}),
+                ...(startSeconds > 0 ? { startSeconds } : {}),
+              },
+            }
           : {}),
       });
       const streams = transcoder.start();

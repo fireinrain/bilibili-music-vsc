@@ -81,6 +81,7 @@ export interface SessionView {
   mediaUrl: string;
   durationSeconds?: number;
   transcode?: 'wasm' | 'system' | 'none';
+  startSeconds?: number;
 }
 
 export interface PartItemView {

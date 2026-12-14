@@ -206,11 +206,14 @@ export function App() {
       return;
     }
     lastTimeUpdate.current = now;
+    const offset = session.startSeconds ?? 0;
     postToHost({
       type: 'audio/timeupdate',
       trackId: session.trackId,
-      positionSeconds: audio.currentTime,
-      durationSeconds: Number.isFinite(audio.duration) ? audio.duration : 0,
+      positionSeconds: offset + audio.currentTime,
+      durationSeconds:
+        session.durationSeconds ??
+        (Number.isFinite(audio.duration) ? offset + audio.duration : 0),
     });
   };
 

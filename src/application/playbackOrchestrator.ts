@@ -11,6 +11,7 @@ export interface ResolvedPlaybackSource {
   cacheKey?: string;
   mimeType?: string;
   durationSeconds?: number;
+  startSeconds?: number;
 }
 
 export interface PreparedPlayback {
@@ -19,11 +20,16 @@ export interface PreparedPlayback {
   durationSeconds?: number;
   seekable?: boolean;
   transcode?: 'wasm' | 'system' | 'none';
+  startSeconds?: number;
   dispose(): void;
 }
 
+export interface PrepareOptions {
+  startSeconds?: number;
+}
+
 export interface PlaybackPreparer {
-  prepare(item: PlayableItem): Promise<PreparedPlayback>;
+  prepare(item: PlayableItem, options?: PrepareOptions): Promise<PreparedPlayback>;
   dispose(): void;
 }
 
@@ -61,7 +67,10 @@ export class PlaybackOrchestrator implements PlaybackPreparer {
     this.events = options.events;
   }
 
-  async prepare(item: PlayableItem): Promise<PreparedPlayback> {
+  async prepare(
+    item: PlayableItem,
+    options: PrepareOptions = {},
+  ): Promise<PreparedPlayback> {
     this.cancelActive();
     this.session = this.machine.beginSession();
     const session = this.session;
@@ -70,8 +79,13 @@ export class PlaybackOrchestrator implements PlaybackPreparer {
     const signal = this.controller.signal;
     this.dispatch('resolve');
 
+    const withStart = (resolved: ResolvedPlaybackSource): ResolvedPlaybackSource =>
+      options.startSeconds !== undefined && options.startSeconds > 0
+        ? { ...resolved, startSeconds: options.startSeconds }
+        : resolved;
+
     try {
-      let source = await this.resolveSource(item, signal);
+      let source = withStart(await this.resolveSource(item, signal));
       this.ensureCurrent(session);
       this.dispatch('resolved');
 
@@ -79,7 +93,7 @@ export class PlaybackOrchestrator implements PlaybackPreparer {
       try {
         opened = await this.openSession(source);
       } catch {
-        source = await this.resolveSource(item, signal);
+        source = withStart(await this.resolveSource(item, signal));
         this.ensureCurrent(session);
         opened = await this.openSession(source);
       }

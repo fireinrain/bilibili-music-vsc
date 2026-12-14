@@ -141,6 +141,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     openSession: async (source) => {
       const useWasm =
         source.requiresTranscode && !preferSystemTranscode && settings.preferWasmFfmpeg;
+      const startSeconds = source.startSeconds ?? 0;
       let transcode: AudioSessionTranscode | undefined;
       if (source.requiresTranscode && !useWasm) {
         const ffmpeg = findFfmpeg({ configuredPath: settings.ffmpegPath });
@@ -150,7 +151,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
             '需要 FFmpeg 播放该音轨，请安装 FFmpeg 或配置 bilibiliAudio.ffmpegPath。',
           );
         }
-        transcode = { ffmpegPath: ffmpeg.path };
+        transcode = {
+          ffmpegPath: ffmpeg.path,
+          ...(startSeconds > 0 ? { startSeconds } : {}),
+        };
       }
       if (!gateway.isRunning) {
         await gateway.start();
@@ -168,6 +172,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         mediaUrl: resource.url,
         seekable: useWasm ? true : source.seekable,
         transcode: useWasm ? 'wasm' : transcode ? 'system' : 'none',
+        ...(startSeconds > 0 ? { startSeconds } : {}),
         dispose: () => gateway.disposeSession(resource.token),
       };
       if (source.durationSeconds !== undefined) {

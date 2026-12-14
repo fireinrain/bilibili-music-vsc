@@ -48,6 +48,9 @@ export function PopularView(props: {
 
     ${props.popular?.error ? html`<${ErrorBanner} message=${props.popular.error} />` : null}
 
+    ${props.popular && items.length > 0
+      ? html`<p class="m-0 mb-1 text-[10.5px] text-muted">双击歌曲可直接播放</p>`
+      : null}
     ${!props.popular
       ? html`<p class="m-0 text-[11px] text-muted">正在加载热门音乐…</p>`
       : items.length === 0
@@ -66,7 +69,7 @@ export function PopularView(props: {
                 coverUrl=${item.coverUrl}
                 actionIcon="plus"
                 actionTitle="加入队列"
-                onPlay=${() =>
+                onDoubleClick=${() =>
                   props.send({
                     type: 'addAndPlay',
                     value: item.bvid

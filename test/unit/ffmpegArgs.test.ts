@@ -22,6 +22,13 @@ describe('buildFfmpegTranscodeArgs', () => {
     expect(args[args.indexOf('-b:a') + 1]).toBe('192k');
     expect(args[args.indexOf('-ar') + 1]).toBe('44100');
   });
+
+  it('discards earlier audio when starting mid-track', () => {
+    const args = buildFfmpegTranscodeArgs({ startSeconds: 42 });
+    const ssIndex = args.indexOf('-ss');
+    expect(ssIndex).toBeGreaterThan(args.indexOf('-i'));
+    expect(args[ssIndex + 1]).toBe('42');
+  });
 });
 
 describe('sanitizeFfmpegStderr', () => {

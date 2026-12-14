@@ -403,12 +403,14 @@ describe('PopularView', () => {
     expect(commands).toEqual([{ type: 'popular/refresh' }]);
   });
 
-  it('plays a ranking item', () => {
+  it('plays a ranking item on double click', () => {
     const commands: PlayerCommand[] = [];
     const root = mount(
       html`<${PopularView} popular=${popular} send=${(command: PlayerCommand) => commands.push(command)} />`,
     );
-    root.querySelector<HTMLButtonElement>('button[title="First song"]')?.click();
+    root
+      .querySelector('.bm-track')
+      ?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(commands).toEqual([
       { type: 'addAndPlay', value: 'https://www.bilibili.com/video/BV1' },
     ]);

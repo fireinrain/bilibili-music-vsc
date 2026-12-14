@@ -5,6 +5,7 @@ import {
   type PlayerView,
 } from '../../src/application/playerController';
 import type { PreparedPlayback, PlaybackPreparer } from '../../src/application/playbackOrchestrator';
+import type { PlayableItem } from '../../src/domain/models';
 import { QueueService, type QueueStateSource } from '../../src/application/queueService';
 import { PlayerError } from '../../src/domain/errors';
 import { defaultPlayerState, type PersistedPlayerState } from '../../src/storage/schema';
@@ -64,7 +65,13 @@ class FakePreparer implements PlaybackPreparer {
   error: Error | null = null;
   disposed = 0;
 
-  prepare(): Promise<PreparedPlayback> {
+  prepareCalls: Array<{ startSeconds?: number }> = [];
+
+  prepare(
+    _item: PlayableItem,
+    options: { startSeconds?: number } = {},
+  ): Promise<PreparedPlayback> {
+    this.prepareCalls.push(options);
     return this.error ? Promise.reject(this.error) : Promise.resolve(this.prepared);
   }
 
@@ -188,6 +195,20 @@ describe('PlayerController', () => {
     preparer.error = new PlayerError('PLAYBACK_ABORTED', 'cancelled');
     await controller.playTrack(0);
     expect(controller.view.status).not.toBe('error');
+  });
+
+  it('restarts transcoding from the seek target', async () => {
+    const { controller, preparer, output } = setup();
+    preparer.prepared = { ...preparer.prepared, transcode: 'system', seekable: false };
+    await controller.playTrack(0);
+    expect(controller.view.canSeek).toBe(true);
+
+    controller.seek(30);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(preparer.prepareCalls.at(-1)).toEqual({ startSeconds: 30 });
+    expect(output.played).toHaveLength(2);
+    expect(controller.view.positionSeconds).toBe(30);
   });
 
   it('honors runtime seekability reports', async () => {

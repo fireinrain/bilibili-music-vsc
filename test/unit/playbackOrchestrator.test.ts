@@ -118,8 +118,20 @@ describe('PlaybackOrchestrator', () => {
     await expect(pendingA).rejects.toMatchObject({ code: 'PLAYBACK_ABORTED' });
   });
 
-  it('disposes the active prepared session', async () => {
-    let disposed = 0;
+  it('passes a start position to the session', async () => {
+    const received: ResolvedPlaybackSource[] = [];
+    const orchestrator = new PlaybackOrchestrator({
+      resolveSource: () => Promise.resolve(source('track')),
+      openSession: (resolved) => {
+        received.push(resolved);
+        return prepared('track');
+      },
+    });
+    await orchestrator.prepare(makeItem(), { startSeconds: 42 });
+    expect(received[0]?.startSeconds).toBe(42);
+  });
+
+  it('disposes the active prepared session', async () => {    let disposed = 0;
     const orchestrator = new PlaybackOrchestrator({
       resolveSource: () => Promise.resolve(source('track')),
       openSession: () => prepared('track', () => {

@@ -14,7 +14,12 @@ export interface QueuePort {
 }
 
 export interface AudioOutput {
-  play(mediaUrl: string, trackId: string, transcode?: 'wasm' | 'system' | 'none'): Promise<void>;
+  play(
+    mediaUrl: string,
+    trackId: string,
+    transcode?: 'wasm' | 'system' | 'none',
+    startSeconds?: number,
+  ): Promise<void>;
   pause(): void;
   resume(): Promise<void>;
   stop(): void;
@@ -66,6 +71,8 @@ export class PlayerController {
   private durationSeconds: number | null = null;
   private canSeek = true;
   private sourceSeekable = true;
+  private transcodeActive = false;
+  private pendingStartSeconds: number | null = null;
   private errorMessage: string | null = null;
   private requestId = 0;
 
@@ -101,6 +108,8 @@ export class PlayerController {
     }
     const current = this.queue.view.currentItem;
     const requestId = ++this.requestId;
+    const startSeconds = this.pendingStartSeconds ?? undefined;
+    this.pendingStartSeconds = null;
     if (!current) {
       this.status = 'idle';
       this.emit();
@@ -111,18 +120,27 @@ export class PlayerController {
     this.errorMessage = null;
     this.emit();
     try {
-      const prepared: PreparedPlayback = await this.preparer.prepare(current);
+      const prepared: PreparedPlayback = await this.preparer.prepare(
+        current,
+        startSeconds !== undefined ? { startSeconds } : {},
+      );
       if (requestId !== this.requestId) {
         return;
       }
       this.durationSeconds = prepared.durationSeconds ?? current.durationSeconds ?? null;
+      this.transcodeActive = prepared.transcode === 'system';
       this.sourceSeekable = prepared.seekable ?? true;
-      this.canSeek = this.sourceSeekable;
-      this.positionSeconds = 0;
+      this.canSeek = this.transcodeActive || this.sourceSeekable;
+      this.positionSeconds = startSeconds ?? 0;
       this.status = 'loading';
       this.emit();
 
-      await this.output.play(prepared.mediaUrl, prepared.trackId, prepared.transcode);
+      await this.output.play(
+        prepared.mediaUrl,
+        prepared.trackId,
+        prepared.transcode,
+        prepared.startSeconds,
+      );
       if (requestId !== this.requestId) {
         this.output.stop();
         return;
@@ -237,6 +255,9 @@ export class PlayerController {
 
   /** Runtime report from the audio element; never enables an unseekable source. */
   setSeekable(seekable: boolean): void {
+    if (this.transcodeActive) {
+      return;
+    }
     const next = this.sourceSeekable ? seekable : false;
     if (this.canSeek === next) {
       return;
@@ -254,6 +275,17 @@ export class PlayerController {
   }
 
   seek(seconds: number): void {
+    if (this.transcodeActive) {
+      if (!this.queue.view.currentItem || this.durationSeconds === null) {
+        return;
+      }
+      const target = clamp(seconds, 0, this.durationSeconds);
+      this.positionSeconds = target;
+      this.pendingStartSeconds = target;
+      this.emit();
+      void this.playTrack();
+      return;
+    }
     if (!this.canSeek) {
       return;
     }
@@ -297,6 +329,7 @@ export class PlayerController {
     this.durationSeconds = null;
     this.canSeek = true;
     this.sourceSeekable = true;
+    this.transcodeActive = false;
     this.errorMessage = null;
     this.emit();
   }

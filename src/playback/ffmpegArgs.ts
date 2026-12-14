@@ -1,6 +1,8 @@
 export interface FfmpegTranscodeOptions {
   bitrateKbps?: number;
   sampleRate?: number;
+  /** Output start position in seconds (discards earlier audio). */
+  startSeconds?: number;
 }
 
 /**
@@ -8,7 +10,12 @@ export interface FfmpegTranscodeOptions {
  * stream is never processed, and `-map 0:a:0` selects the first audio stream.
  */
 export function buildFfmpegTranscodeArgs(options: FfmpegTranscodeOptions = {}): string[] {
-  const args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0', '-vn', '-map', '0:a:0'];
+  const args = ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0'];
+  if (options.startSeconds && options.startSeconds > 0) {
+    // Output-side -ss is accurate for non-seekable pipe input.
+    args.push('-ss', String(options.startSeconds));
+  }
+  args.push('-vn', '-map', '0:a:0');
   if (options.bitrateKbps && options.bitrateKbps > 0) {
     args.push('-b:a', `${Math.round(options.bitrateKbps)}k`);
   }

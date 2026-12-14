@@ -6,6 +6,7 @@ export type AudioSessionKind = 'media' | 'cover';
 export interface AudioSessionTranscode {
   ffmpegPath: string;
   bitrateKbps?: number;
+  startSeconds?: number;
 }
 
 export interface AudioSessionOptions {
