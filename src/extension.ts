@@ -1,6 +1,6 @@
 import { basename } from 'node:path';
 import * as vscode from 'vscode';
-import type { HostToWebviewMessage, PlayerCommand, SearchView } from '../shared/protocol';
+import type { HostToWebviewMessage, PlayerCommand, SearchView, ColorThemeId } from '../shared/protocol';
 import { activeLyricIndex, parseLrc } from '../shared/lyrics';
 import { BilibiliAudioSourceResolver } from './application/audioSourceResolver';
 import { FavoritesService, toPlayableItem } from './application/favoritesService';
@@ -365,6 +365,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (item.page !== undefined) {
       entry.page = item.page;
     }
+    if (item.pageTitle) {
+      entry.pageTitle = item.pageTitle;
+    }
     if (item.coverUrl) {
       entry.coverUrl = item.coverUrl;
     }
@@ -392,7 +395,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
   }
 
-  function postSettingsState(): void {
+  function postSettingsState(themeOverride?: ColorThemeId): void {
     const current = readSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION));
     const ffmpeg = findFfmpeg({ configuredPath: current.ffmpegPath });
     post({
@@ -403,7 +406,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         statusBarControls: current.statusBarControls,
         statusBarTrack: current.statusBarTrack,
         statusBarLyrics: current.statusBarLyrics,
-        colorTheme: current.colorTheme,
+        colorTheme: themeOverride ?? current.colorTheme,
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -1116,12 +1119,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         postSettingsState();
         updateStatusBarLyric();
         return;
-      case 'settings/setTheme':
-        await vscode.workspace
-          .getConfiguration(SETTINGS_SECTION)
-          .update('colorTheme', command.value, vscode.ConfigurationTarget.Global);
-        postSettingsState();
+      case 'settings/setTheme': {
+        try {
+          await vscode.workspace
+            .getConfiguration(SETTINGS_SECTION)
+            .update('colorTheme', command.value, vscode.ConfigurationTarget.Global);
+          postSettingsState();
+        } catch (error) {
+          logger.error('failed to persist the color theme', error);
+          postSettingsState(command.value);
+          post({
+            type: 'toast',
+            message: '主题已应用，但未能保存到设置',
+            level: 'warn',
+          });
+        }
         return;
+      }
       case 'openSettings':
         await vscode.commands.executeCommand(
           'workbench.action.openSettings',
@@ -1178,7 +1192,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           type: 'error',
           code: error instanceof PlayerError ? error.code : 'UNKNOWN',
           message:
-            error instanceof PlayerError ? error.message : '操作失败，请查看 Bilibili Music 输出。',
+            error instanceof PlayerError
+              ? error.message
+              : `操作失败：${error instanceof Error ? error.message : '未知错误'}`,
         });
       }),
     onAudioEnded: async (trackId) => {

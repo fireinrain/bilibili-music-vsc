@@ -115,6 +115,7 @@ describe('view mappers', () => {
           bvid: 'BV1',
           aid: 1,
           page: 2,
+          pageTitle: 'Main',
           coverUrl: 'https://c.example/x.jpg',
         },
         { itemId: 't1', title: 'Duplicate', author: 'UP', playedAt: 9, completed: false },
@@ -138,6 +139,7 @@ describe('view mappers', () => {
         bvid: 'BV1',
         aid: 1,
         page: 2,
+        pageTitle: 'Main',
         coverUrl: 'https://c.example/x.jpg',
       },
     ]);

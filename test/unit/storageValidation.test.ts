@@ -92,6 +92,7 @@ describe('parsePersistedPlayerState', () => {
           bvid: 'BV1',
           aid: 12,
           page: 2,
+          pageTitle: '第二集',
           coverUrl: 'https://i0.hdslb.com/x.jpg',
         },
         { title: 'Missing id' },
@@ -105,6 +106,7 @@ describe('parsePersistedPlayerState', () => {
       bvid: 'BV1',
       aid: 12,
       page: 2,
+      pageTitle: '第二集',
       coverUrl: 'https://i0.hdslb.com/x.jpg',
     });
   });

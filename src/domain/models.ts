@@ -102,6 +102,7 @@ export interface PlayHistoryEntry {
   bvid?: string;
   aid?: number;
   page?: number;
+  pageTitle?: string;
   coverUrl?: string;
 }
 

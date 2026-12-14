@@ -49,4 +49,16 @@ suite('Extension', () => {
     await activateExtension();
     await vscode.commands.executeCommand('bilibiliAudio.openPlayer');
   });
+
+  test('persists the color theme setting', async () => {
+    await activateExtension();
+    const config = vscode.workspace.getConfiguration('bilibiliAudio');
+    assert.strictEqual(config.get('colorTheme'), 'auto');
+    await config.update('colorTheme', 'ocean', vscode.ConfigurationTarget.Global);
+    assert.strictEqual(
+      vscode.workspace.getConfiguration('bilibiliAudio').get('colorTheme'),
+      'ocean',
+    );
+    await config.update('colorTheme', undefined, vscode.ConfigurationTarget.Global);
+  });
 });

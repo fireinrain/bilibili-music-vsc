@@ -227,10 +227,17 @@ export function LibraryView(props: {
           <div class="flex flex-col gap-px">
             ${history.map((entry) => {
               const url = recentUrl(entry);
+              const part =
+                entry.page !== undefined
+                  ? `P${entry.page}${entry.pageTitle ? ` · ${entry.pageTitle}` : ''}`
+                  : entry.pageTitle;
+              const subtitle = [part, entry.artist ?? entry.author]
+                .filter(Boolean)
+                .join(' · ');
               return html`<${TrackRow}
                 key=${entry.itemId}
                 title=${entry.title}
-                subtitle=${entry.artist ?? entry.author}
+                subtitle=${subtitle}
                 coverUrl=${entry.coverUrl}
                 onPlay=${url
                   ? () => props.send({ type: 'addByUrl', value: url })

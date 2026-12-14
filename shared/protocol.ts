@@ -153,6 +153,7 @@ export interface LibraryHistoryView {
   bvid?: string;
   aid?: number;
   page?: number;
+  pageTitle?: string;
   coverUrl?: string;
 }
 

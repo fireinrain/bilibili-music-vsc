@@ -218,6 +218,10 @@ export function parseHistoryEntry(value: unknown): PlayHistoryEntry | null {
   if (page !== undefined) {
     entry.page = page;
   }
+  const pageTitle = readString(value, 'pageTitle', PLAYER_STATE_LIMITS.shortText);
+  if (pageTitle) {
+    entry.pageTitle = pageTitle;
+  }
   const coverUrl = readSafeUrl(value, 'coverUrl');
   if (coverUrl) {
     entry.coverUrl = coverUrl;

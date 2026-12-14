@@ -123,6 +123,9 @@ export function toLibraryView(
       if (entry.page !== undefined) {
         item.page = entry.page;
       }
+      if (entry.pageTitle) {
+        item.pageTitle = entry.pageTitle;
+      }
       if (entry.coverUrl) {
         item.coverUrl = entry.coverUrl;
       }

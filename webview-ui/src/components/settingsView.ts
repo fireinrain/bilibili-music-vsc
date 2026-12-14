@@ -24,6 +24,15 @@ const FFMPEG_SOURCE_LABELS: Readonly<Record<string, string>> = {
   managed: '扩展托管',
 };
 
+const THEME_DOT: Readonly<Record<string, string>> = {
+  auto: 'bg-[var(--vscode-focusBorder)]',
+  sakura: 'bg-[#FB7299]',
+  ocean: 'bg-[#4EA6EA]',
+  forest: 'bg-[#57B36A]',
+  sunset: 'bg-[#F08A4B]',
+  violet: 'bg-[#A57BE8]',
+};
+
 function toQuality(value: string): AudioQualityView {
   if (value === 'hires' || value === 'k192' || value === 'k132') {
     return value;
@@ -138,10 +147,7 @@ export function SettingsView(props: {
             onClick=${() => props.send({ type: 'settings/setTheme', value: theme.id })}
           >
             <span
-              class="h-2.5 w-2.5 rounded-full"
-              style=${theme.accent
-                ? `background:${theme.accent}`
-                : 'background:var(--vscode-focusBorder)'}
+              class=${`h-2.5 w-2.5 rounded-full ${THEME_DOT[theme.id] ?? ''}`}
             ></span>
             ${theme.label}
           </button>`;

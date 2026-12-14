@@ -310,7 +310,7 @@ describe('LibraryView', () => {  it('replays a recent track with its page', () =
         library=${{
           collections: [],
           history: [
-            { itemId: 't1', title: 'Recent', author: 'UP', playedAt: 1, bvid: 'BV1', page: 2 },
+            { itemId: 't1', title: 'Recent', author: 'UP', playedAt: 1, bvid: 'BV1', page: 2, pageTitle: 'Main' },
             { itemId: 't2', title: 'No identity', author: 'UP', playedAt: 0 },
           ],
         }}
@@ -326,6 +326,7 @@ describe('LibraryView', () => {  it('replays a recent track with its page', () =
     );
 
     expect(root.textContent).toContain('最近播放');
+    expect(root.textContent).toContain('P2 · Main');
     root.querySelector<HTMLButtonElement>('button[title="Recent"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="No identity"]')?.click();
     expect(commands).toEqual([
