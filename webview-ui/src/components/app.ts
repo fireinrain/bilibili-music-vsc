@@ -19,8 +19,8 @@ import { SettingsView } from './settingsView';
 
 const TAB_ITEMS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'popular', label: '热门' },
-  { id: 'player', label: '播放' },
   { id: 'search', label: '搜索' },
+  { id: 'player', label: '播放' },
   { id: 'recent', label: '最近' },
   { id: 'library', label: '收藏' },
   { id: 'settings', label: '设置' },
