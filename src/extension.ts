@@ -255,6 +255,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let lastResumeSaveAt = 0;
   let favoriteFoldersCache: { at: number; folders: FavoriteFolder[] } | null = null;
   let favoriteIdsCache: { folderId: number; at: number; ids: Set<string> } | null = null;
+  let favoriteFolderOverride: number | null =
+    context.globalState.get<number>('bilibiliAudio.favoriteFolderId', 0) || null;
+  let colorThemeOverride: ColorThemeId | null =
+    context.globalState.get<ColorThemeId | null>('bilibiliAudio.colorThemeOverride', null);
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -427,6 +431,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
   }
 
+  function effectiveColorTheme(configured: ColorThemeId): ColorThemeId {
+    return configured !== 'auto' ? configured : (colorThemeOverride ?? 'auto');
+  }
+
   function postSettingsState(themeOverride?: ColorThemeId): void {
     const current = readSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION));
     const ffmpeg = findFfmpeg({ configuredPath: current.ffmpegPath });
@@ -438,9 +446,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         statusBarControls: current.statusBarControls,
         statusBarTrack: current.statusBarTrack,
         statusBarLyrics: current.statusBarLyrics,
-        colorTheme: themeOverride ?? current.colorTheme,
+        colorTheme: themeOverride ?? effectiveColorTheme(current.colorTheme),
         preferWasmFfmpeg: current.preferWasmFfmpeg,
-        favoriteFolderId: current.favoriteFolderId,
+        favoriteFolderId: effectiveFavoriteFolderId(),
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -917,6 +925,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
+  function effectiveFavoriteFolderId(): number {
+    return settings.favoriteFolderId > 0
+      ? settings.favoriteFolderId
+      : (favoriteFolderOverride ?? 0);
+  }
+
   async function resolveFavoriteTarget(): Promise<FavoriteFolder | null> {
     const mid = session.state.account?.mid;
     if (!mid) {
@@ -927,9 +941,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       favoriteFoldersCache = { at: now, folders: await provider.favoriteFolders(mid) };
     }
     const folders = favoriteFoldersCache.folders;
+    const configured = effectiveFavoriteFolderId();
     return (
-      (settings.favoriteFolderId > 0
-        ? folders.find((folder) => folder.mediaId === settings.favoriteFolderId)
+      (configured > 0
+        ? folders.find((folder) => folder.mediaId === configured)
         : undefined) ??
       folders.find((folder) => folder.isDefault) ??
       folders[0] ??
@@ -1346,7 +1361,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }
         await vscode.workspace
           .getConfiguration(SETTINGS_SECTION)
-          .update('favoriteFolderId', picked.mediaId, vscode.ConfigurationTarget.Global);
+          .update('favoriteFolderId', picked.mediaId, vscode.ConfigurationTarget.Global)
+          .then(undefined, () => undefined);
+        favoriteFolderOverride = picked.mediaId;
+        void context.globalState.update('bilibiliAudio.favoriteFolderId', picked.mediaId);
         favoriteIdsCache = null;
         postSettingsState();
         post({ type: 'toast', message: `收藏目标已设为「${picked.label}」`, level: 'info' });
@@ -1454,14 +1472,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           await vscode.workspace
             .getConfiguration(SETTINGS_SECTION)
             .update('colorTheme', command.value, vscode.ConfigurationTarget.Global);
+          colorThemeOverride = null;
+          void context.globalState.update('bilibiliAudio.colorThemeOverride', undefined);
           postSettingsState();
         } catch (error) {
           logger.error('failed to persist the color theme', error);
+          colorThemeOverride = command.value;
+          void context.globalState.update('bilibiliAudio.colorThemeOverride', command.value);
           postSettingsState(command.value);
           post({
             type: 'toast',
-            message: '主题已应用，但未能保存到设置',
-            level: 'warn',
+            message: '主题已应用，并保存在扩展存储中',
+            level: 'info',
           });
         }
         return;
