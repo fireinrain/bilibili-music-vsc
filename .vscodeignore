@@ -10,6 +10,7 @@ node_modules/**
 dist/**/*.map
 media/extension-icon.svg
 scripts/**
+.github/**
 
 .gitignore
 .prettierrc
