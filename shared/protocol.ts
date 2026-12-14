@@ -221,7 +221,8 @@ export type PlayerCommand =
   | { type: 'mute' }
   | { type: 'speed'; value: number }
   | { type: 'mode'; value: QueueMode }
-  | { type: 'mode/cycle' }
+  | { type: 'mode/toggleShuffle' }
+  | { type: 'mode/toggleRepeat' }
   | { type: 'queue/remove'; index: number }
   | { type: 'queue/move'; from: number; to: number }
   | { type: 'queue/clear' }
@@ -348,7 +349,8 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   mute: {},
   speed: { value: 'number' },
   mode: { value: 'mode' },
-  'mode/cycle': {},
+  'mode/toggleShuffle': {},
+  'mode/toggleRepeat': {},
   'queue/remove': { index: 'index' },
   'queue/move': { from: 'index', to: 'index' },
   'queue/clear': {},

@@ -178,7 +178,7 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
           icon="shuffle"
           title="随机播放"
           active=${queue.mode === 'shuffle'}
-          onClick=${() => props.send({ type: 'mode', value: 'shuffle' })}
+          onClick=${() => props.send({ type: 'mode/toggleShuffle' })}
         />
         <${IconButton}
           icon="prev"
@@ -196,7 +196,7 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
           icon=${queue.mode === 'singleRepeat' ? 'repeatOne' : 'repeat'}
           title="循环模式"
           active=${queue.mode !== 'sequence'}
-          onClick=${() => props.send({ type: 'mode/cycle' })}
+          onClick=${() => props.send({ type: 'mode/toggleRepeat' })}
         />
         <${SleepControl} timer=${sleepTimer} send=${props.send} />
         <div class="flex items-center gap-1">

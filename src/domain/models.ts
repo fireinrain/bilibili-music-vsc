@@ -80,15 +80,12 @@ export interface PlayableItem {
 
 export type QueueMode = 'sequence' | 'singleRepeat' | 'shuffle';
 
-export function nextQueueMode(mode: QueueMode): QueueMode {
-  switch (mode) {
-    case 'sequence':
-      return 'singleRepeat';
-    case 'singleRepeat':
-      return 'shuffle';
-    case 'shuffle':
-      return 'sequence';
-  }
+export function toggleShuffleMode(mode: QueueMode): QueueMode {
+  return mode === 'shuffle' ? 'sequence' : 'shuffle';
+}
+
+export function toggleRepeatMode(mode: QueueMode): QueueMode {
+  return mode === 'singleRepeat' ? 'sequence' : 'singleRepeat';
 }
 
 export type PlaybackStatus =

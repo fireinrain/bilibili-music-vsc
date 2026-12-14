@@ -124,8 +124,11 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'auth/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'auth/cancel' } });
     expect(
-      parseWebviewMessage({ type: 'command', command: { type: 'mode/cycle' } }),
-    ).toEqual({ type: 'command', command: { type: 'mode/cycle' } });
+      parseWebviewMessage({ type: 'command', command: { type: 'mode/toggleShuffle' } }),
+    ).toEqual({ type: 'command', command: { type: 'mode/toggleShuffle' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'mode/toggleRepeat' } }),
+    ).toEqual({ type: 'command', command: { type: 'mode/toggleRepeat' } });
     expect(
       parseWebviewMessage({ type: 'command', command: { type: 'sleepTimer/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'sleepTimer/cancel' } });

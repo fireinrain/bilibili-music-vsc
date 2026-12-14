@@ -82,6 +82,8 @@ describe('PlayerView', () => {
 
     root.querySelector<HTMLButtonElement>('button[aria-label="暂停"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="下一首"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="随机播放"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="循环模式"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="歌词延后 0.5 秒"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="收藏"]')?.click();
 
@@ -92,6 +94,8 @@ describe('PlayerView', () => {
     expect(commands).toEqual([
       { type: 'toggle' },
       { type: 'next' },
+      { type: 'mode/toggleShuffle' },
+      { type: 'mode/toggleRepeat' },
       { type: 'lyric/offset', deltaMs: 500 },
       { type: 'toggleFavorite' },
       { type: 'queue/remove', index: 0 },

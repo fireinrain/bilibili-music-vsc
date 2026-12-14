@@ -73,3 +73,17 @@
     background: var(--vscode-scrollbarSlider-hoverBackground, rgba(128, 128, 128, 0.5));
   }
 }
+
+@layer components {
+  .bm-progress input[type='range'] {
+    accent-color: var(--bm-accent);
+    height: 16px;
+    filter: drop-shadow(0 0 1.5px var(--bm-accent));
+  }
+
+  .bm-progress input[type='range']::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px var(--vscode-sideBar-background, var(--vscode-editor-background)),
+      0 0 4px var(--bm-accent);
+  }
+}
