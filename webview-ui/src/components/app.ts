@@ -415,7 +415,7 @@ export function App() {
     ${needsGesture
       ? html`<button
           type="button"
-          class="fixed bottom-[76px] left-1/2 z-[15] -translate-x-1/2 rounded-full bg-btn px-4 py-2 text-btn-fg shadow-lg"
+          class="fixed bottom-[76px] left-1/2 z-[15] -translate-x-1/2 rounded-full bg-accent px-4 py-2 text-accent-contrast shadow-lg transition-opacity hover:opacity-90"
           onClick=${resumeAudio}
         >
           点击继续播放
