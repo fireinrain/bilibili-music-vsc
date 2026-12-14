@@ -465,6 +465,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       repliesState.clear();
     }
     if (commentsState.loading || !commentsState.hasMore) {
+      // Re-open the dialog with the cached list instead of doing nothing.
+      postComments();
       return;
     }
 
@@ -540,7 +542,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       hasMore: true,
       loading: false,
     };
-    if (state.loading || page <= state.page) {
+    if (state.loading) {
+      repliesState.set(root, state);
+      postReplies(root);
+      return;
+    }
+    if (page <= state.page) {
+      // The webview dropped its copy when the dialog closed; resend what we have.
+      repliesState.set(root, state);
+      postReplies(root);
       return;
     }
 
