@@ -213,6 +213,11 @@ const CATALOG: Readonly<Record<string, Translation>> = {
     en: 'Type a keyword or a Bilibili link, then press Enter',
     ja: 'キーワードまたは B 站リンクを入力して Enter',
   },
+  '无法识别的 B 站链接或 ID': {
+    'zh-TW': '無法識別的 B 站連結或 ID',
+    en: 'Unrecognized Bilibili link or ID',
+    ja: '認識できない B 站リンクまたは ID',
+  },
   '输入关键词后回车': {
     'zh-TW': '輸入關鍵詞後按 Enter',
     en: 'Type a keyword and press Enter',

@@ -815,6 +815,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (resultType === 'video') {
       if (page === 1) {
         const classified = classifySearchInput(query);
+        if (classified.kind === 'invalid') {
+          post({
+            type: 'search/results',
+            search: {
+              query,
+              resultType: 'video',
+              page: 1,
+              hasMore: false,
+              error: '无法识别的 B 站链接或 ID',
+              history: [...searchService.history],
+            },
+          });
+          return;
+        }
         if (classified.kind === 'media') {
           await searchService.recordHistory(query);
           try {
