@@ -7,6 +7,7 @@ import type {
   SettingsStateView,
 } from '../../../shared/protocol';
 import { formatBytes } from '../../../shared/bytes';
+import { COLOR_THEMES } from '../store/colorThemes';
 import { AuthDialog } from './authDialog';
 import { IconButton, TextButton } from './common';
 
@@ -124,6 +125,29 @@ export function SettingsView(props: {
       checked=${props.settingsInfo?.accentFromCover ?? true}
       onChange=${(value: boolean) => props.send({ type: 'settings/setAccent', value })}
     />
+    <div class="flex flex-col gap-1 py-1 text-xs">
+      <span>主题配色</span>
+      <div class="flex flex-wrap gap-1">
+        ${COLOR_THEMES.map((theme) => {
+          const active = (props.settingsInfo?.colorTheme ?? 'auto') === theme.id;
+          return html`<button
+            type="button"
+            title=${theme.label}
+            aria-pressed=${active}
+            class=${`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${active ? 'border-accent text-accent' : 'border-line text-muted hover:bg-hover'}`}
+            onClick=${() => props.send({ type: 'settings/setTheme', value: theme.id })}
+          >
+            <span
+              class="h-2.5 w-2.5 rounded-full"
+              style=${theme.accent
+                ? `background:${theme.accent}`
+                : 'background:var(--vscode-focusBorder)'}
+            ></span>
+            ${theme.label}
+          </button>`;
+        })}
+      </div>
+    </div>
     <${CheckboxRow}
       label="状态栏播放控制"
       checked=${props.settingsInfo?.statusBarControls ?? true}

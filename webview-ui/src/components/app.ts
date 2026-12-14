@@ -3,6 +3,7 @@ import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
 import { onHostMessage, postToHost } from '../bridge/vscodeApi';
 import { extractAccentFromImage } from '../store/accent';
+import { themeAccent } from '../store/colorThemes';
 import { reducer } from '../store/reducer';
 import { currentTrack } from '../store/selectors';
 import { initialState, type TabId } from '../store/state';
@@ -30,6 +31,11 @@ export function App() {
   const track = currentTrack(state);
 
   useEffect(() => {
+    const themeColor = themeAccent(state.settingsInfo?.colorTheme ?? 'auto');
+    if (themeColor) {
+      document.documentElement.style.setProperty('--bm-accent', themeColor);
+      return;
+    }
     const cover = track?.coverUrl;
     if (!state.accentFromCover || !cover) {
       document.documentElement.style.removeProperty('--bm-accent');
@@ -58,7 +64,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [track?.coverUrl, state.accentFromCover]);
+  }, [track?.coverUrl, state.accentFromCover, state.settingsInfo?.colorTheme]);
 
   useEffect(() => {
     const dispose = onHostMessage((message) => dispatch({ type: 'host/message', message }));

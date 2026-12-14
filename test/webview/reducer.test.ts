@@ -125,6 +125,7 @@ describe('webview reducer', () => {
         statusBarControls: true,
         statusBarTrack: false,
         statusBarLyrics: true,
+        colorTheme: 'ocean',
         ffmpeg: { available: false },
       },
     });
@@ -134,6 +135,7 @@ describe('webview reducer', () => {
       statusBarControls: true,
       statusBarTrack: false,
       statusBarLyrics: true,
+      colorTheme: 'ocean',
       ffmpeg: { available: false },
     });
     expect(state.accentFromCover).toBe(false);

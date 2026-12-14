@@ -10,12 +10,24 @@ export type QueueMode = 'sequence' | 'singleRepeat' | 'shuffle';
 
 export type AudioQualityView = 'auto' | 'hires' | 'k192' | 'k132';
 
+export const COLOR_THEME_IDS = [
+  'auto',
+  'sakura',
+  'ocean',
+  'forest',
+  'sunset',
+  'violet',
+] as const;
+
+export type ColorThemeId = (typeof COLOR_THEME_IDS)[number];
+
 export interface SettingsStateView {
   quality: AudioQualityView;
   accentFromCover: boolean;
   statusBarControls: boolean;
   statusBarTrack: boolean;
   statusBarLyrics: boolean;
+  colorTheme: ColorThemeId;
   ffmpeg: { available: boolean; source?: 'configured' | 'path' | 'managed' };
 }
 
@@ -242,6 +254,7 @@ export type PlayerCommand =
   | { type: 'settings/setStatusBarControls'; value: boolean }
   | { type: 'settings/setStatusBarTrack'; value: boolean }
   | { type: 'settings/setStatusBarLyrics'; value: boolean }
+  | { type: 'settings/setTheme'; value: ColorThemeId }
   | { type: 'settings/refresh' }
   | { type: 'openSettings' };
 
@@ -312,7 +325,8 @@ type FieldKind =
   | 'action'
   | 'resultType'
   | 'quality'
-  | 'boolean';
+  | 'boolean'
+  | 'theme';
 
 const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>>>> = {
   play: { index: 'optionalIndex' },
@@ -363,6 +377,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'settings/setStatusBarControls': { value: 'boolean' },
   'settings/setStatusBarTrack': { value: 'boolean' },
   'settings/setStatusBarLyrics': { value: 'boolean' },
+  'settings/setTheme': { value: 'theme' },
   'settings/refresh': {},
   openSettings: {},
 };
@@ -395,6 +410,10 @@ function parseField(raw: unknown, kind: FieldKind): unknown {
         : INVALID;
     case 'boolean':
       return typeof raw === 'boolean' ? raw : INVALID;
+    case 'theme':
+      return typeof raw === 'string' && (COLOR_THEME_IDS as readonly string[]).includes(raw)
+        ? raw
+        : INVALID;
     default:
       return INVALID;
   }
@@ -714,6 +733,13 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
       if (typeof value.settings.accentFromCover !== 'boolean') {
         return null;
       }
+      const colorTheme = value.settings.colorTheme;
+      if (
+        typeof colorTheme !== 'string' ||
+        !(COLOR_THEME_IDS as readonly string[]).includes(colorTheme)
+      ) {
+        return null;
+      }
       if (
         typeof value.settings.statusBarControls !== 'boolean' ||
         typeof value.settings.statusBarTrack !== 'boolean' ||
@@ -729,6 +755,7 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
           statusBarControls: value.settings.statusBarControls,
           statusBarTrack: value.settings.statusBarTrack,
           statusBarLyrics: value.settings.statusBarLyrics,
+          colorTheme: colorTheme as ColorThemeId,
           ffmpeg: {
             available: value.settings.ffmpeg.available === true,
             ...(source ? { source } : {}),

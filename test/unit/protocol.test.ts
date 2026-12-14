@@ -105,6 +105,18 @@ describe('parseWebviewMessage', () => {
     expect(
       parseWebviewMessage({
         type: 'command',
+        command: { type: 'settings/setTheme', value: 'sakura' },
+      }),
+    ).toEqual({ type: 'command', command: { type: 'settings/setTheme', value: 'sakura' } });
+    expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'settings/setTheme', value: 'neon' },
+      }),
+    ).toBeNull();
+    expect(
+      parseWebviewMessage({
+        type: 'command',
         command: { type: 'settings/setStatusBarControls', value: 'no' },
       }),
     ).toBeNull();
@@ -322,6 +334,7 @@ describe('parseHostMessage', () => {
           statusBarControls: true,
           statusBarTrack: true,
           statusBarLyrics: false,
+          colorTheme: 'auto',
           ffmpeg: { available: true, source: 'path' },
         },
       }),
@@ -333,6 +346,7 @@ describe('parseHostMessage', () => {
         statusBarControls: true,
         statusBarTrack: true,
         statusBarLyrics: false,
+        colorTheme: 'auto',
         ffmpeg: { available: true, source: 'path' },
       },
     });

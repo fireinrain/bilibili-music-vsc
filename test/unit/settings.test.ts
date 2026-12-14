@@ -20,6 +20,12 @@ describe('readSettings', () => {
     expect(settings.statusBarControls).toBe(true);
     expect(settings.statusBarTrack).toBe(true);
     expect(settings.statusBarLyrics).toBe(false);
+    expect(settings.colorTheme).toBe('auto');
+  });
+
+  it('reads a valid color theme and falls back for unknown values', () => {
+    expect(readSettings(reader({ colorTheme: 'ocean' })).colorTheme).toBe('ocean');
+    expect(readSettings(reader({ colorTheme: 'neon' })).colorTheme).toBe('auto');
   });
 
   it('reads status bar visibility', () => {

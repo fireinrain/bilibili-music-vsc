@@ -266,6 +266,7 @@ describe('SettingsView', () => {
           statusBarControls: true,
           statusBarTrack: true,
           statusBarLyrics: false,
+          colorTheme: 'auto',
           ffmpeg: { available: false },
         }}
         send=${(command: PlayerCommand) => commands.push(command)}
@@ -286,6 +287,7 @@ describe('SettingsView', () => {
     root.querySelector<HTMLInputElement>('input[aria-label="状态栏播放控制"]')?.click();
     root.querySelector<HTMLInputElement>('input[aria-label="状态栏曲目信息"]')?.click();
     root.querySelector<HTMLInputElement>('input[aria-label="状态栏歌词"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[title="樱花"]')?.click();
 
     expect(commands).toEqual([
       { type: 'settings/setQuality', value: 'k192' },
@@ -295,6 +297,7 @@ describe('SettingsView', () => {
       { type: 'settings/setStatusBarControls', value: false },
       { type: 'settings/setStatusBarTrack', value: false },
       { type: 'settings/setStatusBarLyrics', value: true },
+      { type: 'settings/setTheme', value: 'sakura' },
     ]);
   });
 

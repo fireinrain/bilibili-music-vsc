@@ -403,6 +403,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         statusBarControls: current.statusBarControls,
         statusBarTrack: current.statusBarTrack,
         statusBarLyrics: current.statusBarLyrics,
+        colorTheme: current.colorTheme,
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -1114,6 +1115,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           .update('statusBar.showLyrics', command.value, vscode.ConfigurationTarget.Global);
         postSettingsState();
         updateStatusBarLyric();
+        return;
+      case 'settings/setTheme':
+        await vscode.workspace
+          .getConfiguration(SETTINGS_SECTION)
+          .update('colorTheme', command.value, vscode.ConfigurationTarget.Global);
+        postSettingsState();
         return;
       case 'openSettings':
         await vscode.commands.executeCommand(

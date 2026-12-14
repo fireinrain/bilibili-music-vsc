@@ -1,5 +1,6 @@
 import type { AudioQualityPreference, QueueMode } from '../domain/models';
 import { clamp } from '../storage/validation';
+import { COLOR_THEME_IDS, type ColorThemeId } from '../../shared/protocol';
 
 export const SETTINGS_SECTION = 'bilibiliAudio';
 
@@ -19,6 +20,7 @@ export interface ExtensionSettings {
   statusBarControls: boolean;
   statusBarTrack: boolean;
   statusBarLyrics: boolean;
+  colorTheme: ColorThemeId;
 }
 
 export interface ConfigReader {
@@ -55,5 +57,16 @@ export function readSettings(reader: ConfigReader): ExtensionSettings {
     statusBarControls: reader.get<boolean>('statusBar.showControls', true),
     statusBarTrack: reader.get<boolean>('statusBar.showTrack', true),
     statusBarLyrics: reader.get<boolean>('statusBar.showLyrics', false),
+    colorTheme: readColorTheme(reader),
   };
+}
+
+function readColorTheme(reader: ConfigReader): ColorThemeId {
+  const value = reader.get<string>('colorTheme', 'auto');
+  for (const id of COLOR_THEME_IDS) {
+    if (id === value) {
+      return id;
+    }
+  }
+  return 'auto';
 }
