@@ -11,6 +11,7 @@ import type {
   MediaCachePort,
   MediaCacheWriter,
 } from '../../src/playback/mediaCache';
+import { DiskMediaCache } from '../../src/playback/mediaCache';
 import type { FetchLike } from '../../src/providers/bilibili/bilibiliHttpClient';
 
 interface Captured {
@@ -445,6 +446,26 @@ describe('AudioGateway caching', () => {
     await request(port, resource.path, { headers: { Range: 'bytes=2-4' } });
     expect(cache.writes).toHaveLength(0);
   });
+
+  it('caches a range response that contains the whole file', async () => {
+    const cache = new FakeCache();
+    const fetchImpl: FetchLike = () =>
+      Promise.resolve(
+        new Response('0123456789', {
+          status: 206,
+          headers: { 'content-type': 'audio/mp4', 'content-range': 'bytes 0-9/10' },
+        }),
+      );
+    const { gateway, port } = await startGateway({ upstreamFetch: fetchImpl, mediaCache: cache });
+    const resource = gateway.registerMedia(
+      { url: 'https://upos.example.bilivideo.com/a.m4s' },
+      { cacheKey: 'track:quality' },
+    );
+
+    await request(port, resource.path, { headers: { Range: 'bytes=0-' } });
+    expect(cache.writes).toHaveLength(1);
+    expect(cache.writes[0]?.committed).toBe(true);
+  });
 });
 
 describe('AudioGateway transcoding', () => {
@@ -494,8 +515,56 @@ describe('AudioGateway transcoding', () => {
     expect(spawnCalls).toEqual([]);
   });
 
-  it('reports an FFmpeg start failure as 502', async () => {
-    const { fetchImpl } = upstream();
+  it('caches transcoded output and serves it on the next request', async () => {
+    const storage = await mkdtemp(join(tmpdir(), 'bm-transcode-cache-'));
+    tempDirs.push(storage);
+    const cache = new DiskMediaCache({ directory: storage, limitBytes: 1024 * 1024 });
+    await cache.initialize();
+
+    let fetches = 0;
+    let spawns = 0;
+    const { gateway, port } = await startGateway({
+      upstreamFetch: () => {
+        fetches += 1;
+        if (fetches > 1) {
+          return Promise.reject(new Error('must not fetch'));
+        }
+        return Promise.resolve(
+          new Response('0123456789', {
+            status: 200,
+            headers: { 'content-type': 'audio/mp4' },
+          }),
+        );
+      },
+      ffmpegSpawn: () => {
+        spawns += 1;
+        return new FakeFfmpegChild();
+      },
+      mediaCache: cache,
+    });
+    const resource = gateway.registerMedia(
+      { url: 'https://upos.example.bilivideo.com/a.m4s' },
+      { transcode: { ffmpegPath: '/usr/bin/ffmpeg' }, cacheKey: 'track:quality' },
+    );
+
+    const first = await request(port, resource.path);
+    expect(first.status).toBe(200);
+    expect(first.headers['content-type']).toBe('audio/mpeg');
+    expect(first.body.toString()).toBe('0123456789');
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const second = await request(port, resource.path);
+    expect(second.status).toBe(200);
+    expect(second.headers['content-type']).toBe('audio/mpeg');
+    expect(second.body.toString()).toBe('0123456789');
+    expect(fetches).toBe(1);
+    expect(spawns).toBe(1);
+
+    await cache.dispose();
+  });
+
+  it('reports an FFmpeg start failure as 502', async () => {    const { fetchImpl } = upstream();
     const { gateway, port } = await startGateway({
       upstreamFetch: fetchImpl,
       ffmpegSpawn: () => {

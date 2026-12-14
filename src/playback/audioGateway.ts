@@ -8,7 +8,7 @@ import { PlayerError } from '../domain/errors';
 import { DEFAULT_USER_AGENT, type FetchLike } from '../providers/bilibili/bilibiliHttpClient';
 import { AudioSession, type AudioSessionTranscode } from './audioSession';
 import { FfmpegTranscoder, type FfmpegSpawn } from './ffmpegTranscoder';
-import type { MediaCacheEntry, MediaCachePort } from './mediaCache';
+import type { MediaCacheEntry, MediaCachePort, MediaCacheWriter } from './mediaCache';
 import { parseByteRange } from './rangeRequest';
 import {
   isAllowedCoverOrigin,
@@ -323,7 +323,13 @@ export class AudioGateway {
 
     const cache = this.mediaCache;
     const cacheKey = session.cacheKey;
-    if (cache && cacheKey && request.method === 'GET' && !range && upstream.status === 200) {
+    if (
+      cache &&
+      cacheKey &&
+      request.method === 'GET' &&
+      upstream.ok &&
+      (upstream.status === 200 || isCompleteContentRange(upstream))
+    ) {
       await this.proxyAndCache(
         response,
         upstream,
@@ -422,6 +428,15 @@ export class AudioGateway {
       return;
     }
 
+    const cacheKey = session.cacheKey ? `${session.cacheKey}:mp3` : null;
+    if (cacheKey && this.mediaCache) {
+      const cached = this.mediaCache.lookup(cacheKey);
+      if (cached) {
+        await this.serveCached(request, response, cached);
+        return;
+      }
+    }
+
     if (request.method === 'HEAD') {
       this.setTranscodeHeaders(response);
       response.end();
@@ -433,6 +448,7 @@ export class AudioGateway {
     }
 
     let transcoder: FfmpegTranscoder | null = null;
+    let writer: MediaCacheWriter | null = null;
     try {
       const upstream = await this.fetchUpstream(session.sourceUrl, {
         allowed: AUDIO_UPSTREAM_HOSTS,
@@ -457,6 +473,16 @@ export class AudioGateway {
           : {}),
       });
       const streams = transcoder.start();
+      if (cacheKey && this.mediaCache) {
+        writer = await this.mediaCache.beginWrite(cacheKey, 'audio/mpeg');
+      }
+      const cacheWriter = writer;
+      const tee = new Transform({
+        transform(chunk: Buffer, _encoding, callback) {
+          cacheWriter?.write(chunk);
+          callback(null, chunk);
+        },
+      });
       this.setTranscodeHeaders(response);
 
       const onClose = (): void => {
@@ -466,8 +492,12 @@ export class AudioGateway {
       try {
         await Promise.all([
           pipeline(Readable.fromWeb(upstream.body), streams.stdin),
-          pipeline(streams.stdout, response),
+          pipeline(streams.stdout, tee, response),
         ]);
+        await writer?.commit();
+      } catch (error) {
+        await writer?.abort();
+        throw error;
       } finally {
         response.off('close', onClose);
       }
@@ -605,4 +635,19 @@ function normalizeContentType(value: string | undefined): string | undefined {
   }
   const trimmed = value.trim().toLowerCase();
   return /^[a-z]+\/[a-z0-9.+-]+$/.test(trimmed) && trimmed.length <= 100 ? trimmed : undefined;
+}
+
+/** True for `206` responses that actually contain the whole file. */
+function isCompleteContentRange(response: Response): boolean {
+  const value = response.headers.get('content-range');
+  if (!value) {
+    return false;
+  }
+  const match = /^bytes\s+0-(\d+)\/(\d+)$/i.exec(value.trim());
+  if (!match) {
+    return false;
+  }
+  const end = Number(match[1]);
+  const total = Number(match[2]);
+  return Number.isFinite(end) && Number.isFinite(total) && end === total - 1;
 }
