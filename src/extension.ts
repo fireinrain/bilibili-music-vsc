@@ -529,14 +529,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return;
     }
     const hadCurrent = queue.view.currentIndex !== null;
-    queue.add(item);
-    const addedIndex = queue.view.items.length - 1;
+    queue.add(item, 'start');
     if (!hadCurrent) {
-      queue.play(addedIndex);
+      queue.play(0);
     }
     post({ type: 'toast', message: `已加入队列：${item.title}`, level: 'info' });
     if (playNow) {
-      await player.playTrack(addedIndex);
+      await player.playTrack(0);
     }
   }
 
@@ -991,8 +990,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (existing >= 0) {
           await player.playTrack(existing);
         } else {
-          queue.add(item);
-          await player.playTrack(queue.view.items.length - 1);
+          queue.add(item, 'start');
+          await player.playTrack(0);
         }
         return;
       }
