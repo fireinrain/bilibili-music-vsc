@@ -20,7 +20,7 @@
 从 VSIX 安装：
 
 ```bash
-code --install-extension bilibili-music-vsc-0.0.46.vsix
+code --install-extension bilibili-music-vsc-0.0.47.vsix
 ```
 
 或生成安装包：

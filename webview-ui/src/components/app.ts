@@ -27,6 +27,7 @@ export function App() {
   const [needsGesture, setNeedsGesture] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const blobUrlRef = useRef<string | null>(null);
+  const pauseReportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTimeUpdate = useRef(0);
   const session = state.session;
   const playback = state.playback;
@@ -213,7 +214,21 @@ export function App() {
     }
   };
 
+  const clearPauseReport = (): void => {
+    if (pauseReportTimer.current !== null) {
+      clearTimeout(pauseReportTimer.current);
+      pauseReportTimer.current = null;
+    }
+  };
+
+  useEffect(() => {
+    clearPauseReport();
+  }, [session?.trackId]);
+
+  useEffect(() => () => clearPauseReport(), []);
+
   const handlePlay = (): void => {
+    clearPauseReport();
     if (session) {
       postToHost({ type: 'audio/state', trackId: session.trackId, playing: true });
     }
@@ -221,10 +236,16 @@ export function App() {
 
   const handlePause = (): void => {
     const audio = audioRef.current;
-    if (!session || audio?.ended) {
+    if (!session || !audio || audio.ended || audio.readyState === 0) {
       return;
     }
-    postToHost({ type: 'audio/state', trackId: session.trackId, playing: false });
+    clearPauseReport();
+    pauseReportTimer.current = setTimeout(() => {
+      pauseReportTimer.current = null;
+      if (session) {
+        postToHost({ type: 'audio/state', trackId: session.trackId, playing: false });
+      }
+    }, 300);
   };
 
   const handleError = (): void => {
