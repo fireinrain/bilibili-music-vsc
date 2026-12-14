@@ -24,7 +24,7 @@
 从 VSIX 安装：
 
 ```bash
-code --install-extension bilibili-music-vsc-0.0.78.vsix
+code --install-extension bilibili-music-vsc-0.0.79.vsix
 ```
 
 或生成安装包：
@@ -89,6 +89,7 @@ VS Code Webview 可靠支持 WAV / MP3 / Ogg / FLAC。B 站常见的 AAC/MP4 音
 - 不绕过登录、会员、付费、地区、版权、DRM、验证码或风控。
 - 首版仅支持 VS Code 桌面本地 Extension Host；Remote SSH / WSL / Codespaces 暂不支持。
 - 播放器面板隐藏时的行为取决于 Webview 生命周期设置。
+- **进度跳转暂时不可用/不稳定**：部分音源或转码流无法拖动进度条，界面在检测到不可 seek 时会自动禁用滑块。
 
 ## 开发
 
