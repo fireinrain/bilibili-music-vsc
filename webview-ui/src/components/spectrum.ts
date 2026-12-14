@@ -48,9 +48,9 @@ export function Spectrum(props: { analyser: AnalyserNode | null; playing: boolea
         data.fill(0);
       }
 
-      const barCount = Math.max(24, Math.floor(rect.width / 4));
+      const barCount = Math.max(20, Math.floor(rect.width / 4.5));
       const slot = rect.width / barCount;
-      const barWidth = Math.max(1, slot * 0.55);
+      const barWidth = Math.max(1.5, slot * 0.72);
       context.fillStyle = accent;
       context.globalAlpha = 0.38;
 

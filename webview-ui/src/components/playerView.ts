@@ -161,25 +161,23 @@ export function PlayerView(props: {
     <div
       class="flex flex-none flex-col gap-1 border-t border-line bg-surface px-3.5 pb-2.5 pt-2 shadow-[0_-10px_24px_rgba(0,0,0,0.16)]"
     >
-      <div class="flex flex-col gap-0.5">
-        <div class="relative flex h-6 items-center">
+      <div class="flex flex-col gap-1">
+        <div class="relative h-8 w-full">
           <${Spectrum} analyser=${props.analyser ?? null} playing=${playing} />
-          <div class="relative flex-1">
-            <${Slider}
-              label="播放进度"
-              value=${displaySeconds}
-              min=${0}
-              max=${duration ?? 1}
-              step=${0.5}
-              disabled=${!canSeek}
-              onInput=${(value: number) => setScrubSeconds(value)}
-              onChange=${(value: number) => {
-                setScrubSeconds(value);
-                props.send({ type: 'seek', seconds: value });
-              }}
-            />
-          </div>
         </div>
+        <${Slider}
+          label="播放进度"
+          value=${displaySeconds}
+          min=${0}
+          max=${duration ?? 1}
+          step=${0.5}
+          disabled=${!canSeek}
+          onInput=${(value: number) => setScrubSeconds(value)}
+          onChange=${(value: number) => {
+            setScrubSeconds(value);
+            props.send({ type: 'seek', seconds: value });
+          }}
+        />
         <div class="flex justify-between text-[10px] text-muted tabular-nums">
           <span>${formatClock(playback.positionSeconds)}</span>
           <span>${duration === null ? '--:--' : formatClock(duration)}</span>
