@@ -97,7 +97,13 @@ export function PlayerView(props: {
                 >WASM 转码中…</span
               >`
             : html`<span
-                class=${`rounded-full bg-[var(--vscode-badge-background,rgba(128,128,128,0.2))] px-2 py-0.5 text-[10px] text-[var(--vscode-badge-foreground,inherit)] ${playback.status === 'error' ? 'text-danger' : ''}`}
+                class=${`rounded-full px-2 py-0.5 text-[10px] ${
+                  playback.status === 'error'
+                    ? 'bg-raised text-danger'
+                    : playback.status === 'playing'
+                      ? 'bg-accent text-accent-contrast'
+                      : 'bg-raised text-muted'
+                }`}
               >
                 ${STATUS_LABELS[playback.status]}
               </span>`}

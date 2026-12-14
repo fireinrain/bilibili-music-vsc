@@ -90,7 +90,7 @@
 }
 
 .bm-progress input[type='range']::-webkit-slider-runnable-track {
-  height: 2px;
+  height: 4px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
@@ -102,8 +102,8 @@
 .bm-progress input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   margin-top: -2px;
   border-radius: 50%;
   background: var(--bm-accent);
