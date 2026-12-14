@@ -209,6 +209,12 @@ describe('webview reducer', () => {
     });
     expect(state.commentReplies['1']?.page).toBe(1);
 
+    state = reducer(state, {
+      type: 'host/message',
+      message: { type: 'comments/postState', state: { sending: true } },
+    });
+    expect(state.commentPost).toEqual({ sending: true });
+
     state = reducer(state, { type: 'ui/closeComments' });
     expect(state.comments).toBeNull();
     expect(state.commentReplies).toEqual({});

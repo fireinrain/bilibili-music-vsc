@@ -16,6 +16,7 @@ import type {
   PopularView,
   CommentsView,
   CommentRepliesView,
+  CommentPostStateView,
 } from '../../../shared/protocol';
 
 export type TabId = 'popular' | 'player' | 'search' | 'recent' | 'library' | 'settings';
@@ -51,6 +52,7 @@ export interface WebviewState {
   wasmBusy: boolean;
   comments: CommentsView | null;
   commentReplies: Record<string, CommentRepliesView>;
+  commentPost: CommentPostStateView;
 }
 
 export const emptyQueue: QueueView = {
@@ -95,4 +97,5 @@ export const initialState: WebviewState = {
   wasmBusy: false,
   comments: null,
   commentReplies: {},
+  commentPost: { sending: false },
 };

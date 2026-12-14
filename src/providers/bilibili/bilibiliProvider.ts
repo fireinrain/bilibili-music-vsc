@@ -1,6 +1,7 @@
 import type {
   AudioQualityPreference,
   AudioTrackDescriptor,
+  CommentItem,
   CommentPage,
   MediaInput,
   SearchResultItem,
@@ -25,7 +26,7 @@ import {
 } from './bilibiliMappers';
 import { asArray, asRecord, readInt, readString } from './bilibiliSchemas';
 import { expandBilibiliShortLink } from './bilibiliShortLink';
-import { mapMainComments, mapReplies } from './bilibiliComments';
+import { mapMainComments, mapReplies, mapCommentItem } from './bilibiliComments';
 import { mapSubtitleBody, mapSubtitleTracks } from './bilibiliSubtitles';
 import { parseBilibiliInput } from './bilibiliUrlParser';
 import { isHostAllowed } from '../../utils/urlPolicy';
@@ -316,6 +317,36 @@ export class BilibiliProvider implements MediaProvider {
       signal,
     });
     return mapReplies(json.data, page);
+  }
+
+  /** Posts a top-level comment. Requires bili_jct. */
+  async postComment(
+    aid: number,
+    message: string,
+    csrfToken: string,
+    signal?: AbortSignal,
+  ): Promise<CommentItem | undefined> {
+    const trimmed = message.trim();
+    if (aid <= 0 || !trimmed || trimmed.length > 1000 || !csrfToken) {
+      throw new PlayerError('INVALID_INPUT', '评论内容无效。');
+    }
+    if (!this.http.postForm) {
+      throw new PlayerError('API_NOT_ALLOWED', '当前客户端不支持发布评论。');
+    }
+    const postForm = this.http.postForm.bind(this.http);
+    const json = await postForm(
+      '/x/v2/reply/add',
+      {
+        oid: String(aid),
+        type: '1',
+        message: trimmed,
+        csrf: csrfToken,
+        plat: '1',
+      },
+      { signal },
+    );
+    const data = asRecord(json.data);
+    return data ? (mapCommentItem(data.reply) ?? undefined) : undefined;
   }
 
   async resolveSubtitles(    video: VideoMetadata,

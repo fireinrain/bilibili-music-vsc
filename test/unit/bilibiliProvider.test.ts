@@ -423,6 +423,54 @@ describe('BilibiliProvider', () => {
     await expect(provider.fetchReplies(1, '2', 0)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
   });
 
+  it('posts a comment', async () => {
+    const calls: Array<{ path: string; form: Readonly<Record<string, string>> }> = [];
+    const provider = new BilibiliProvider({
+      http: {
+        getJson: () => Promise.resolve({ code: 0 }),
+        postForm: (path, form) => {
+          calls.push({ path, form });
+          return Promise.resolve({
+            code: 0,
+            data: {
+              reply: { rpid_str: '5', content: { message: 'hi' }, member: { uname: 'A' } },
+            },
+          });
+        },
+      },
+    });
+
+    const posted = await provider.postComment(170001, '  hi  ', 'csrf');
+    expect(posted?.rpid).toBe('5');
+    expect(calls[0]).toEqual({
+      path: '/x/v2/reply/add',
+      form: { oid: '170001', type: '1', message: 'hi', csrf: 'csrf', plat: '1' },
+    });
+  });
+
+  it('validates comment posts', async () => {
+    const readOnly = new BilibiliProvider({ http: fakeClient().client });
+    await expect(readOnly.postComment(1, 'hi', 'csrf')).rejects.toMatchObject({
+      code: 'API_NOT_ALLOWED',
+    });
+
+    const writable = new BilibiliProvider({
+      http: {
+        getJson: () => Promise.resolve({ code: 0 }),
+        postForm: () => Promise.resolve({ code: 0 }),
+      },
+    });
+    await expect(writable.postComment(0, 'hi', 'csrf')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(writable.postComment(1, '   ', 'csrf')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(writable.postComment(1, 'hi', '')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
   it('rejects subtitle URLs outside the Bilibili image hosts', async () => {    const provider = new BilibiliProvider({
       http: fakeClient().client,
       subtitleFetch: () => Promise.reject(new Error('must not fetch')),

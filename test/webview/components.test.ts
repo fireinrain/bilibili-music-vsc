@@ -543,6 +543,31 @@ describe('CommentsDialog', () => {
     more?.click();
     expect(commands).toEqual([{ type: 'comments/replies', root: '1', page: 2 }]);
   });
+
+  it('posts a comment from the composer', async () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${CommentsDialog}
+        comments=${{ trackId: 't1', items: [], hasMore: false, loading: false }}
+        replies=${{}}
+        send=${(command: PlayerCommand) => commands.push(command)}
+        onClose=${() => undefined}
+      />`,
+    );
+
+    const textarea = root.querySelector<HTMLTextAreaElement>('textarea[aria-label="评论内容"]');
+    expect(textarea).not.toBeNull();
+    if (textarea) {
+      textarea.value = '  nice  ';
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    [...root.querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('发送'))
+      ?.click();
+
+    expect(commands).toEqual([{ type: 'comments/post', message: 'nice' }]);
+  });
 });
 
 describe('LibraryView', () => {

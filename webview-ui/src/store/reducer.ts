@@ -33,7 +33,7 @@ export function reducer(state: WebviewState, action: WebviewAction): WebviewStat
     case 'ui/wasmBusy':
       return { ...state, wasmBusy: action.value };
     case 'ui/closeComments':
-      return { ...state, comments: null, commentReplies: {} };
+      return { ...state, comments: null, commentReplies: {}, commentPost: { sending: false } };
     case 'ui/clearError':
       return { ...state, error: null };
     default:
@@ -182,6 +182,8 @@ function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): W
           [message.replies.root]: message.replies,
         },
       };
+    case 'comments/postState':
+      return { ...state, commentPost: message.state };
     case 'toast':
       return { ...state, toast: { message: message.message, level: message.level } };
     default:

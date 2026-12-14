@@ -178,6 +178,11 @@ export interface CommentRepliesView {
   error?: string;
 }
 
+export interface CommentPostStateView {
+  sending: boolean;
+  error?: string;
+}
+
 export interface LibraryHistoryView {
   itemId: string;
   title: string;
@@ -298,6 +303,7 @@ export type PlayerCommand =
   | { type: 'sleepTimer/cancel' }
   | { type: 'comments/load' }
   | { type: 'comments/replies'; root: string; page: number }
+  | { type: 'comments/post'; message: string }
   | { type: 'lyric/offset'; deltaMs: number }
   | { type: 'cache/refresh' }
   | { type: 'cache/clear' }
@@ -338,6 +344,7 @@ export type HostToWebviewMessage =
   | { type: 'sleepTimer/state'; state: SleepTimerView }
   | { type: 'comments/update'; comments: CommentsView }
   | { type: 'comments/replies'; replies: CommentRepliesView }
+  | { type: 'comments/postState'; state: CommentPostStateView }
   | { type: 'search/results'; search: SearchView }
   | { type: 'popular/results'; popular: PopularView }
   | { type: 'search/history'; history: string[] }
@@ -467,6 +474,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'sleepTimer/cancel': {},
   'comments/load': {},
   'comments/replies': { root: 'string', page: 'index' },
+  'comments/post': { message: 'string' },
   'lyric/offset': { deltaMs: 'number' },
   'cache/refresh': {},
   'cache/clear': {},
@@ -622,6 +630,7 @@ const HOST_MESSAGE_TYPES = new Set([
   'sleepTimer/state',
   'comments/update',
   'comments/replies',
+  'comments/postState',
   'search/results',
   'popular/results',
   'search/history',
@@ -974,6 +983,18 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
         },
       };
     }
+    case 'comments/postState':
+      return isRecord(value.state) && typeof value.state.sending === 'boolean'
+        ? {
+            type: 'comments/postState',
+            state: {
+              sending: value.state.sending,
+              ...(typeof value.state.error === 'string'
+                ? { error: value.state.error.slice(0, 300) }
+                : {}),
+            },
+          }
+        : null;
     default:
       return null;
   }

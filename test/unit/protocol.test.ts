@@ -160,6 +160,15 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'comments/replies', root: '1' } }),
     ).toBeNull();
     expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'comments/post', message: 'hello' },
+      }),
+    ).toEqual({ type: 'command', command: { type: 'comments/post', message: 'hello' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'comments/post' } }),
+    ).toBeNull();
+    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'history/remove', itemId: 't1' } }),
     ).toEqual({ type: 'command', command: { type: 'history/remove', itemId: 't1' } });
     expect(
@@ -374,6 +383,10 @@ describe('parseHostMessage', () => {
       type: 'comments/replies',
       replies: { root: '1', items: [comment], page: 1, hasMore: false, loading: false },
     });
+    expect(
+      parseHostMessage({ type: 'comments/postState', state: { sending: true } }),
+    ).toEqual({ type: 'comments/postState', state: { sending: true } });
+    expect(parseHostMessage({ type: 'comments/postState', state: {} })).toBeNull();
 
     expect(
       parseHostMessage({

@@ -441,6 +441,7 @@ export function App() {
       ? html`<${CommentsDialog}
           comments=${state.comments}
           replies=${state.commentReplies}
+          post=${state.commentPost}
           send=${send}
           onClose=${() => dispatch({ type: 'ui/closeComments' })}
         />`

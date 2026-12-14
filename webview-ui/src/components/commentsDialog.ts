@@ -4,9 +4,10 @@ import type {
   CommentItemView,
   CommentRepliesView,
   CommentsView,
+  CommentPostStateView,
   PlayerCommand,
 } from '../../../shared/protocol';
-import { EmptyState, ErrorBanner, IconButton } from './common';
+import { EmptyState, ErrorBanner, IconButton, TextButton } from './common';
 
 function formatDate(seconds: number): string {
   if (!seconds) {
@@ -45,10 +46,13 @@ function CommentBody(props: { comment: CommentItemView }) {
 export function CommentsDialog(props: {
   comments: CommentsView;
   replies: Record<string, CommentRepliesView>;
+  post?: CommentPostStateView;
   send: (command: PlayerCommand) => void;
   onClose: () => void;
 }) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [draft, setDraft] = useState('');
+  const post = props.post ?? { sending: false };
 
   const toggleReplies = (comment: CommentItemView): void => {
     const next = new Set(expanded);
@@ -90,6 +94,39 @@ export function CommentsDialog(props: {
         </h2>
         <${IconButton} icon="close" title="关闭评论" onClick=${props.onClose} />
       </header>
+
+      <div class="border-b border-line px-3 py-2">
+        <textarea
+          class="w-full resize-none rounded border border-line bg-[var(--vscode-input-background)] p-1.5 text-xs text-[var(--vscode-input-foreground)] outline-none focus:border-[var(--vscode-focusBorder)]"
+          rows=${2}
+          maxlength=${1000}
+          placeholder="写评论…"
+          aria-label="评论内容"
+          value=${draft}
+          disabled=${post.sending}
+          onInput=${(event: Event) =>
+            setDraft((event.currentTarget as HTMLTextAreaElement).value)}
+        ></textarea>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <span class="text-[10px] text-muted">${draft.length}/1000</span>
+          <${TextButton}
+            label=${post.sending ? '发送中…' : '发送'}
+            icon="check"
+            disabled=${post.sending || !draft.trim()}
+            onClick=${() => {
+              const message = draft.trim();
+              if (!message) {
+                return;
+              }
+              props.send({ type: 'comments/post', message });
+              setDraft('');
+            }}
+          />
+        </div>
+        ${post.error
+          ? html`<p class="m-0 mt-1 text-[10.5px] text-danger">${post.error}</p>`
+          : null}
+      </div>
 
       <div class="bm-comments-scroll min-h-0 flex-1 overflow-y-auto px-3" onScroll=${handleScroll}>
         ${props.comments.error

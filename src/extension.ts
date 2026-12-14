@@ -1541,6 +1541,44 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'comments/replies':
         await loadReplies(command.root, command.page);
         return;
+      case 'comments/post': {
+        const current = queue.view.currentItem;
+        if (!current) {
+          post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+          return;
+        }
+        const csrf = session.csrfToken;
+        if (!csrf) {
+          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          return;
+        }
+        post({ type: 'comments/postState', state: { sending: true } });
+        try {
+          const posted = await provider.postComment(current.aid, command.message, csrf);
+          if (!commentsState || commentsState.trackId !== current.id) {
+            commentsState = { trackId: current.id, items: [], hasMore: true, loading: false };
+            repliesState.clear();
+          }
+          if (posted) {
+            commentsState.items = [
+              posted,
+              ...commentsState.items.filter((item) => item.rpid !== posted.rpid),
+            ];
+            postComments();
+          }
+          post({ type: 'comments/postState', state: { sending: false } });
+          post({ type: 'toast', message: '评论已发布', level: 'info' });
+        } catch (error) {
+          post({
+            type: 'comments/postState',
+            state: {
+              sending: false,
+              error: error instanceof PlayerError ? error.message : '评论发布失败',
+            },
+          });
+        }
+        return;
+      }
       case 'importPlaylist':
         await importPlaylist();
         return;
