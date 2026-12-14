@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   appendHistory,
   recentUnique,
+  remoteOnlyCollections,
   removeFavorite,
   upsertFavorite,
 } from '../../src/domain/library';
@@ -51,5 +52,19 @@ describe('library helpers', () => {
       historyEntry('a', 1),
     ];
     expect(recentUnique(history).map((entry) => entry.itemId)).toEqual(['a', 'b']);
+  });
+
+  it('keeps only remote-linked collections', () => {
+    const base = {
+      kind: 'music' as const,
+      items: [],
+      createdAt: 1,
+      updatedAt: 2,
+    };
+    const collections = [
+      { ...base, id: 'local', name: 'Local' },
+      { ...base, id: 'remote', name: 'Remote', remoteMediaId: 9 },
+    ];
+    expect(remoteOnlyCollections(collections).map((entry) => entry.id)).toEqual(['remote']);
   });
 });

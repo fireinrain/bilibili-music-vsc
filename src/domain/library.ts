@@ -1,4 +1,4 @@
-import type { PlayHistoryEntry, PlayableItem } from './models';
+import type { FavoriteCollection, PlayHistoryEntry, PlayableItem } from './models';
 
 export function upsertFavorite(items: readonly PlayableItem[], item: PlayableItem): PlayableItem[] {
   const index = items.findIndex((entry) => entry.id === item.id);
@@ -24,6 +24,13 @@ export function appendHistory(
     return [];
   }
   return [entry, ...history].slice(0, limit);
+}
+
+/** Keeps only collections mirrored from a Bilibili folder. */
+export function remoteOnlyCollections(
+  collections: readonly FavoriteCollection[],
+): FavoriteCollection[] {
+  return collections.filter((collection) => collection.remoteMediaId !== undefined);
 }
 
 /** Most recent entry per track, preserving recency order. */

@@ -428,6 +428,31 @@ export function mapFavoriteItems(data: unknown): FavoriteItemsResult {
   return { items, hasMore: (record && readInt(record, 'has_more') === 1) || false };
 }
 
+export function mapFavoriteResourceIds(
+  data: unknown,
+): Array<{ aid: number; bvid?: string }> {
+  if (!Array.isArray(data)) {
+    return [];
+  }
+  const result: Array<{ aid: number; bvid?: string }> = [];
+  for (const raw of data) {
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+      result.push({ aid: raw });
+      continue;
+    }
+    const record = asRecord(raw);
+    if (!record) {
+      continue;
+    }
+    const aid = readInt(record, 'id') ?? readInt(record, 'aid') ?? 0;
+    const bvid = readString(record, 'bvid');
+    if (aid > 0 || bvid) {
+      result.push({ aid, ...(bvid ? { bvid } : {}) });
+    }
+  }
+  return result;
+}
+
 function formatClock(totalSeconds: number): string {
   const total = Math.max(0, Math.floor(totalSeconds));
   const hours = Math.floor(total / 3600);

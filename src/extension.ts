@@ -17,7 +17,7 @@ import { buildImportQuery, matchImportTrack, parsePlaylistContent } from './appl
 import { registerCommands } from './commands/registerCommands';
 import { SETTINGS_SECTION, readSettings, type ExtensionSettings } from './configuration/settings';
 import { PlayerError } from './domain/errors';
-import { appendHistory } from './domain/library';
+import { appendHistory, remoteOnlyCollections } from './domain/library';
 import type { PlayableItem, PlayHistoryEntry, VideoMetadata } from './domain/models';
 import { toggleRepeatMode, toggleShuffleMode } from './domain/models';import { buildCookieHeader } from './domain/session';
 import { AudioGateway } from './playback/audioGateway';
@@ -84,6 +84,17 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       void repository.dispose();
     },
   });
+
+  // One-time cleanup of local-only favorites from older versions.
+  const LOCAL_FAVORITES_PRUNED = 'bilibiliAudio.localFavoritesPruned';
+  if (!context.globalState.get<boolean>(LOCAL_FAVORITES_PRUNED, false)) {
+    const collections = repository.snapshot.favorites;
+    const kept = remoteOnlyCollections(collections);
+    if (kept.length !== collections.length) {
+      repository.update((state) => ({ ...state, favorites: kept }));
+    }
+    void context.globalState.update(LOCAL_FAVORITES_PRUNED, true);
+  }
 
   const cache = new DiskMediaCache({
     directory: vscode.Uri.joinPath(context.globalStorageUri, 'audio-cache').fsPath,
@@ -930,8 +941,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return;
     }
 
-    await provider.dealFavoriteResource(target.mediaId, item.aid, true, csrf);
-    post({ type: 'toast', message: `已收藏到「${target.title}」`, level: 'info' });
+    let already: boolean;
+    try {
+      const ids = await provider.favoriteResourceIds(target.mediaId);
+      already = ids.some(
+        (entry) =>
+          entry.aid === item.aid || (item.bvid !== '' && entry.bvid === item.bvid),
+      );
+    } catch {
+      logger.warn('failed to read favorite ids; using the local mirror');
+      const mirror = favorites.collections.find(
+        (collection) => collection.remoteMediaId === target.mediaId,
+      );
+      already = mirror?.items.some((entry) => entry.aid === item.aid) ?? false;
+    }
+
+    await provider.dealFavoriteResource(target.mediaId, item.aid, !already, csrf);
+    post({
+      type: 'toast',
+      message: already ? `已从「${target.title}」取消收藏` : `已收藏到「${target.title}」`,
+      level: 'info',
+    });
 
     let mirror = favorites.collections.find(
       (collection) => collection.remoteMediaId === target.mediaId,

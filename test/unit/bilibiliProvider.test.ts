@@ -304,8 +304,28 @@ describe('BilibiliProvider', () => {
     expect(calls).toEqual([]);
   });
 
-  it('creates and deletes Bilibili favorite folders', async () => {
-    const calls: Array<{ path: string; form: Readonly<Record<string, string>> }> = [];
+  it('reads favorite resource ids', async () => {
+    const { client, calls } = fakeClient((path) =>
+      path.includes('/ids')
+        ? { code: 0, data: [1, { id: 2, bvid: 'BV2' }] }
+        : { code: 0, data: {} },
+    );
+    const provider = new BilibiliProvider({ http: client });
+    await expect(provider.favoriteResourceIds(9)).resolves.toEqual([
+      { aid: 1 },
+      { aid: 2, bvid: 'BV2' },
+    ]);
+    expect(calls.at(-1)?.options?.query).toEqual({ media_id: 9 });
+  });
+
+  it('rejects an invalid favorite folder id', async () => {
+    const provider = new BilibiliProvider({ http: fakeClient().client });
+    await expect(provider.favoriteResourceIds(0)).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
+  it('creates and deletes Bilibili favorite folders', async () => {    const calls: Array<{ path: string; form: Readonly<Record<string, string>> }> = [];
     const provider = new BilibiliProvider({
       http: {
         getJson: () => Promise.resolve({ code: 0 }),

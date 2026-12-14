@@ -15,6 +15,7 @@ import {
   mapAudioTracks,
   mapFavoriteFolders,
   mapFavoriteItems,
+  mapFavoriteResourceIds,
   mapRankingResults,
   mapSearchUserResults,
   mapSearchVideoResults,
@@ -187,8 +188,22 @@ export class BilibiliProvider implements MediaProvider {
     return { items: mapped.items, page, hasMore: mapped.hasMore };
   }
 
-  async dealFavoriteResource(
+  /** Reads every video id in a favorite folder (used to toggle the heart). */
+  async favoriteResourceIds(
     mediaId: number,
+    signal?: AbortSignal,
+  ): Promise<Array<{ aid: number; bvid?: string }>> {
+    if (mediaId <= 0) {
+      throw new PlayerError('INVALID_INPUT', '收藏夹 ID 无效。');
+    }
+    const json = await this.http.getJson('/x/v3/fav/resource/ids', {
+      query: { media_id: mediaId },
+      signal,
+    });
+    return mapFavoriteResourceIds(json.data);
+  }
+
+  async dealFavoriteResource(    mediaId: number,
     aid: number,
     add: boolean,
     csrfToken: string,

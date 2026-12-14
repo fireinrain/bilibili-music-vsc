@@ -4,6 +4,7 @@ import {
   mapSearchUserResults,
   mapSearchVideoResults,
   mapVideoMetadata,
+  mapFavoriteResourceIds,
   parseDurationText,
   requiresTranscode,
   selectAudioTrack,
@@ -147,8 +148,7 @@ describe('mapAudioTracks and selectAudioTrack', () => {
   });
 });
 
-describe('search mappers', () => {
-  it('strips keyword markup and normalizes cover URLs', () => {
+describe('search mappers', () => {  it('strips keyword markup and normalizes cover URLs', () => {
     const items = mapSearchVideoResults({
       result: [
         {
@@ -184,5 +184,19 @@ describe('search mappers', () => {
     expect(parseDurationText('04:05')).toBe(245);
     expect(parseDurationText('1:02:03')).toBe(3723);
     expect(parseDurationText('--:--')).toBe(0);
+  });
+
+  it('maps favorite resource ids', () => {
+    expect(
+      mapFavoriteResourceIds([
+        170001,
+        { id: 170002, bvid: 'BV2' },
+        { bvid: 'BV3' },
+        { id: 0 },
+        'x',
+      ]),
+    ).toEqual([{ aid: 170001 }, { aid: 170002, bvid: 'BV2' }, { aid: 0, bvid: 'BV3' }]);
+    expect(mapFavoriteResourceIds(null)).toEqual([]);
+    expect(mapFavoriteResourceIds({})).toEqual([]);
   });
 });

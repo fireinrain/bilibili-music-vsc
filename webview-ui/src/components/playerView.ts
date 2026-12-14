@@ -247,7 +247,7 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
         </div>
         <${IconButton}
           icon="heart"
-          title="收藏到默认 B 站收藏夹"
+          title=${playback.isFavorite ? '取消 B 站收藏' : '收藏到默认 B 站收藏夹'}
           active=${playback.isFavorite === true}
           onClick=${() => props.send({ type: 'toggleFavorite' })}
         />
