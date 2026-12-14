@@ -15,7 +15,7 @@ import type {
   SleepTimerView,
 } from '../../../shared/protocol';
 
-export type TabId = 'player' | 'search' | 'library' | 'settings';
+export type TabId = 'player' | 'search' | 'recent' | 'library' | 'settings';
 
 export interface ToastView {
   message: string;

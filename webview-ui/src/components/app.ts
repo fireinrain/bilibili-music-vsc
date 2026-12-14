@@ -12,12 +12,14 @@ import { ErrorBanner, Tabs, Toast } from './common';
 import { Icon } from './icons';
 import { LibraryView } from './libraryView';
 import { PlayerView } from './playerView';
+import { RecentView } from './recentView';
 import { SearchView } from './searchView';
 import { SettingsView } from './settingsView';
 
 const TAB_ITEMS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'player', label: '播放' },
   { id: 'search', label: '搜索' },
+  { id: 'recent', label: '最近' },
   { id: 'library', label: '收藏' },
   { id: 'settings', label: '设置' },
 ];
@@ -300,6 +302,9 @@ export function App() {
       ${state.tab === 'player' ? html`<${PlayerView} state=${state} send=${send} />` : null}
       ${state.tab === 'search'
         ? html`<${SearchView} search=${state.search} queue=${state.queue} send=${send} />`
+        : null}
+      ${state.tab === 'recent'
+        ? html`<${RecentView} history=${state.library.history ?? []} send=${send} />`
         : null}
       ${state.tab === 'library'
         ? html`<${LibraryView}

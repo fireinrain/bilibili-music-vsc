@@ -15,6 +15,8 @@ export type IconName =
   | 'list'
   | 'settings'
   | 'trash'
+  | 'edit'
+  | 'download'
   | 'plus'
   | 'close'
   | 'chevronUp'
@@ -112,6 +114,15 @@ const ICONS: Record<IconName, IconShape[]> = {
     { kind: 'path', d: 'M19 6l-1 15H6L5 6' },
     { kind: 'line', x1: 10, y1: 11, x2: 10, y2: 17 },
     { kind: 'line', x1: 14, y1: 11, x2: 14, y2: 17 },
+  ],
+  edit: [
+    { kind: 'path', d: 'M12 20h9' },
+    { kind: 'path', d: 'M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z' },
+  ],
+  download: [
+    { kind: 'path', d: 'M12 3v12' },
+    { kind: 'path', d: 'M7 10l5 5 5-5' },
+    { kind: 'path', d: 'M5 21h14' },
   ],
   plus: [
     { kind: 'line', x1: 12, y1: 5, x2: 12, y2: 19 },

@@ -2,23 +2,11 @@ import { html } from 'htm/preact';
 import type {
   ImportStateView,
   LibraryDetailView,
-  LibraryHistoryView,
   LibrarySyncStateView,
   LibraryView as LibraryViewData,
   PlayerCommand,
 } from '../../../shared/protocol';
 import { EmptyState, IconButton, TextButton, TrackRow, SearchField } from './common';
-
-function recentUrl(entry: LibraryHistoryView): string {
-  if (entry.bvid) {
-    const page = entry.page && entry.page > 1 ? `?p=${entry.page}` : '';
-    return `https://www.bilibili.com/video/${entry.bvid}${page}`;
-  }
-  if (entry.aid) {
-    return `https://www.bilibili.com/video/av${entry.aid}`;
-  }
-  return '';
-}
 
 function importLabel(state: ImportStateView): string {
   switch (state.status) {
@@ -53,9 +41,6 @@ export function LibraryView(props: {
   const collections = props.library.collections.filter((collection) =>
     matches(collection.name),
   );
-  const history = (props.library.history ?? []).filter(
-    (entry) => matches(entry.title) || matches(entry.author) || matches(entry.artist),
-  );
   const detail = props.detail
     ? {
         ...props.detail,
@@ -72,6 +57,16 @@ export function LibraryView(props: {
       <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">收藏</h2>
       <div class="flex flex-wrap items-center gap-1">
         <${TextButton}
+          label="新建"
+          icon="plus"
+          onClick=${() => props.send({ type: 'library/create' })}
+        />
+        <${TextButton}
+          label="添加当前"
+          icon="heart"
+          onClick=${() => props.send({ type: 'library/addCurrent' })}
+        />
+        <${TextButton}
           label="收藏到 B 站"
           icon="heart"
           onClick=${() => props.send({ type: 'favoriteToBilibili' })}
@@ -87,7 +82,7 @@ export function LibraryView(props: {
     <div class="mb-2">
       <${SearchField}
         value=${props.filter}
-        placeholder="过滤收藏夹、歌曲、最近播放"
+        placeholder="过滤收藏夹、歌曲"
         ariaLabel="过滤收藏"
         onInput=${props.onFilterChange}
         onClear=${() => props.onFilterChange('')}
@@ -132,7 +127,7 @@ export function LibraryView(props: {
       : html`<div class="flex flex-col gap-px">
           ${collections.map(
             (collection) => html`<div
-              class="bm-collection-row flex items-center gap-2 rounded-md p-1.5 hover:bg-[var(--vscode-list-hoverBackground)]"
+              class="bm-collection-row group flex items-center gap-2 rounded-md p-1.5 hover:bg-[var(--vscode-list-hoverBackground)]"
               key=${collection.id}
             >
               <div class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -153,6 +148,22 @@ export function LibraryView(props: {
                           : `同步失败${props.syncState.message ? `：${props.syncState.message}` : ''}`}
                     </span>`
                   : null}
+              </div>
+              <div
+                class="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                <${IconButton}
+                  icon="edit"
+                  title="重命名收藏夹"
+                  onClick=${() =>
+                    props.send({ type: 'library/rename', collectionId: collection.id })}
+                />
+                <${IconButton}
+                  icon="trash"
+                  title="删除收藏夹"
+                  onClick=${() =>
+                    props.send({ type: 'library/delete', collectionId: collection.id })}
+                />
               </div>
               <${IconButton}
                 icon="list"
@@ -189,7 +200,19 @@ export function LibraryView(props: {
             <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
               ${detail.name}
             </h2>
-            <${IconButton} icon="close" title="关闭收藏夹详情" onClick=${props.onCloseDetail} />
+            <div class="flex items-center gap-1">
+              <${IconButton}
+                icon="download"
+                title="导出收藏夹"
+                onClick=${() =>
+                  props.send({ type: 'library/export', collectionId: detail.collectionId })}
+              />
+              <${IconButton}
+                icon="close"
+                title="关闭收藏夹详情"
+                onClick=${props.onCloseDetail}
+              />
+            </div>
           </header>
           <div class="flex flex-col gap-px">
             ${detail.items.length === 0
@@ -215,35 +238,6 @@ export function LibraryView(props: {
                       })}
                   />`,
                 )}
-          </div>`
-      : null}
-
-    ${history.length > 0
-      ? html`<header class="my-2.5 mb-1.5 flex items-center justify-between gap-2">
-            <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
-              最近播放
-            </h2>
-          </header>
-          <div class="flex flex-col gap-px">
-            ${history.map((entry) => {
-              const url = recentUrl(entry);
-              const part =
-                entry.page !== undefined
-                  ? `P${entry.page}${entry.pageTitle ? ` · ${entry.pageTitle}` : ''}`
-                  : entry.pageTitle;
-              const subtitle = [part, entry.artist ?? entry.author]
-                .filter(Boolean)
-                .join(' · ');
-              return html`<${TrackRow}
-                key=${entry.itemId}
-                title=${entry.title}
-                subtitle=${subtitle}
-                coverUrl=${entry.coverUrl}
-                onPlay=${url
-                  ? () => props.send({ type: 'addByUrl', value: url })
-                  : undefined}
-              />`;
-            })}
           </div>`
       : null}
   </section>`;

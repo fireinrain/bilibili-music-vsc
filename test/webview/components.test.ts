@@ -6,6 +6,7 @@ import type { PlayerCommand, QueueView, SearchView as SearchViewData } from '../
 import { LibraryView } from '../../webview-ui/src/components/libraryView';
 import { PlayerView } from '../../webview-ui/src/components/playerView';
 import { QueuePanel } from '../../webview-ui/src/components/queuePanel';
+import { RecentView } from '../../webview-ui/src/components/recentView';
 import { SearchView } from '../../webview-ui/src/components/searchView';
 import { SettingsView } from '../../webview-ui/src/components/settingsView';
 import { TrackRow } from '../../webview-ui/src/components/common';
@@ -357,25 +358,16 @@ describe('QueuePanel', () => {
   });
 });
 
-describe('LibraryView', () => {  it('replays a recent track with its page', () => {
+describe('RecentView', () => {
+  it('replays a recent track with its page', () => {
     const commands: PlayerCommand[] = [];
     const root = mount(
-      html`<${LibraryView}
-        library=${{
-          collections: [],
-          history: [
-            { itemId: 't1', title: 'Recent', author: 'UP', playedAt: 1, bvid: 'BV1', page: 2, pageTitle: 'Main' },
-            { itemId: 't2', title: 'No identity', author: 'UP', playedAt: 0 },
-          ],
-        }}
+      html`<${RecentView}
+        history=${[
+          { itemId: 't1', title: 'Recent', author: 'UP', playedAt: Date.now(), bvid: 'BV1', page: 2, pageTitle: 'Main' },
+          { itemId: 't2', title: 'No identity', author: 'UP', playedAt: 0 },
+        ]}
         send=${(command: PlayerCommand) => commands.push(command)}
-        detail=${null}
-        filter=""
-        onFilterChange=${() => undefined}
-        importState=${null}
-        syncState=${null}
-        onDismissImport=${() => undefined}
-        onCloseDetail=${() => undefined}
       />`,
     );
 
@@ -388,6 +380,23 @@ describe('LibraryView', () => {  it('replays a recent track with its page', () =
     ]);
   });
 
+  it('filters recent plays', () => {
+    const root = mount(
+      html`<${RecentView}
+        history=${[
+          { itemId: 't1', title: 'Alpha', author: 'UP', playedAt: Date.now() },
+          { itemId: 't2', title: 'Beta', author: 'Other', playedAt: 0 },
+        ]}
+        send=${() => undefined}
+      />`,
+    );
+    expect(root.textContent).toContain('Alpha');
+    expect(root.textContent).toContain('Beta');
+    expect(root.textContent).toMatch(/今天|昨天|\d{4}-\d{2}-\d{2}/);
+  });
+});
+
+describe('LibraryView', () => {
   it('opens a collection and manages its items', () => {
     const commands: PlayerCommand[] = [];
     const detail = {
@@ -422,7 +431,7 @@ describe('LibraryView', () => {  it('replays a recent track with its page', () =
     ]);
   });
 
-  it('filters collections and recent plays', () => {
+  it('filters collections', () => {
     const root = mount(
       html`<${LibraryView}
         library=${{

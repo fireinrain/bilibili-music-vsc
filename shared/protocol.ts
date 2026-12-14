@@ -240,6 +240,11 @@ export type PlayerCommand =
   | { type: 'library/play'; collectionId: string; index: number }
   | { type: 'library/open'; collectionId: string }
   | { type: 'library/removeItem'; collectionId: string; itemId: string }
+  | { type: 'library/create' }
+  | { type: 'library/rename'; collectionId: string }
+  | { type: 'library/delete'; collectionId: string }
+  | { type: 'library/addCurrent' }
+  | { type: 'library/export'; collectionId: string }
   | { type: 'toggleFavorite' }
   | { type: 'favoriteToBilibili' }
   | { type: 'importPlaylist' }
@@ -368,6 +373,11 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'library/play': { collectionId: 'string', index: 'index' },
   'library/open': { collectionId: 'string' },
   'library/removeItem': { collectionId: 'string', itemId: 'string' },
+  'library/create': {},
+  'library/rename': { collectionId: 'string' },
+  'library/delete': { collectionId: 'string' },
+  'library/addCurrent': {},
+  'library/export': { collectionId: 'string' },
   toggleFavorite: {},
   favoriteToBilibili: {},
   importPlaylist: {},
