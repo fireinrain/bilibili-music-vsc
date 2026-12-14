@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'preact';
 import { html } from 'htm/preact';
-import type { PlayerCommand, SearchView as SearchViewData } from '../../shared/protocol';
+import type { PlayerCommand, QueueView, SearchView as SearchViewData } from '../../shared/protocol';
 import { LibraryView } from '../../webview-ui/src/components/libraryView';
 import { PlayerView } from '../../webview-ui/src/components/playerView';
+import { QueuePanel } from '../../webview-ui/src/components/queuePanel';
 import { SearchView } from '../../webview-ui/src/components/searchView';
 import { SettingsView } from '../../webview-ui/src/components/settingsView';
 import { TrackRow } from '../../webview-ui/src/components/common';
@@ -305,6 +306,51 @@ describe('SettingsView', () => {
     ]);
   });
 
+});
+
+function dragEvent(type: string, clientY = 0): DragEvent {
+  const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+  Object.defineProperty(event, 'clientY', { value: clientY });
+  Object.defineProperty(event, 'dataTransfer', {
+    value: { effectAllowed: '', dropEffect: '', setData: () => undefined },
+  });
+  return event;
+}
+
+describe('QueuePanel', () => {
+  it('reorders with drag and drop', async () => {
+    const moves: Array<[number, number]> = [];
+    const queue: QueueView = {
+      items: [
+        { id: 'a', title: 'A', author: 'UP', kind: 'music' },
+        { id: 'b', title: 'B', author: 'UP', kind: 'music' },
+        { id: 'c', title: 'C', author: 'UP', kind: 'music' },
+      ],
+      currentIndex: 0,
+      currentItemId: 'a',
+      mode: 'sequence',
+    };
+    const root = mount(
+      html`<${QueuePanel}
+        queue=${queue}
+        onPlay=${() => undefined}
+        onRemove=${() => undefined}
+        onMove=${(from: number, to: number) => moves.push([from, to])}
+        onClear=${() => undefined}
+      />`,
+    );
+
+    const rows = root.querySelectorAll<HTMLElement>('[data-queue-index]');
+    expect(rows).toHaveLength(3);
+    rows[0]?.dispatchEvent(dragEvent('dragstart'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rows[1]?.dispatchEvent(dragEvent('dragover'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rows[1]?.dispatchEvent(dragEvent('drop'));
+    rows[0]?.dispatchEvent(dragEvent('dragend'));
+
+    expect(moves).toEqual([[0, 1]]);
+  });
 });
 
 describe('LibraryView', () => {  it('replays a recent track with its page', () => {

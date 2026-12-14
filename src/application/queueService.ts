@@ -61,7 +61,13 @@ export class QueueService {
   }
 
   move(from: number, to: number): QueueView {
-    return this.commitQueue(move(this.queueState(), from, to));
+    const before = this.queueState();
+    const next = move(before, from, to);
+    if (next === before) {
+      return this.view;
+    }
+    this.navigator.reset();
+    return this.commitQueue(next);
   }
 
   insert(index: number, item: PlayableItem): QueueView {
