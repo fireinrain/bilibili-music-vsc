@@ -2,6 +2,7 @@ import { html } from 'htm/preact';
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
 import { onHostMessage, postToHost } from '../bridge/vscodeApi';
+import { parseHexColor, relativeLuminance } from '../../../shared/color';
 import { extractAccentFromImage } from '../store/accent';
 import { themeAccent } from '../store/colorThemes';
 import { transcodeToMp3 } from '../store/wasmFfmpeg';
@@ -26,6 +27,20 @@ const TAB_ITEMS: ReadonlyArray<{ id: TabId; label: string }> = [
   { id: 'settings', label: '设置' },
 ];
 
+/** Applies the accent and a readable foreground for accent-filled controls. */
+function setAccent(color: string | null): void {
+  const root = document.documentElement;
+  if (!color) {
+    root.style.removeProperty('--bm-accent');
+    root.style.removeProperty('--bm-accent-contrast');
+    return;
+  }
+  root.style.setProperty('--bm-accent', color);
+  const rgb = parseHexColor(color);
+  const light = rgb ? relativeLuminance(rgb) > 0.45 : false;
+  root.style.setProperty('--bm-accent-contrast', light ? '#101014' : '#ffffff');
+}
+
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [needsGesture, setNeedsGesture] = useState(false);
@@ -35,6 +50,7 @@ export function App() {
   const seekableReport = useRef<boolean | null>(null);
   const seekableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const appliedSeekId = useRef(0);
+  const sessionReadyRef = useRef(false);
   const lastTimeUpdate = useRef(0);
   const session = state.session;
   const playback = state.playback;
@@ -43,12 +59,12 @@ export function App() {
   useEffect(() => {
     const themeColor = themeAccent(state.settingsInfo?.colorTheme ?? 'auto');
     if (themeColor) {
-      document.documentElement.style.setProperty('--bm-accent', themeColor);
+      setAccent(themeColor);
       return;
     }
     const cover = track?.coverUrl;
     if (!state.accentFromCover || !cover) {
-      document.documentElement.style.removeProperty('--bm-accent');
+      setAccent(null);
       return;
     }
     let cancelled = false;
@@ -58,16 +74,11 @@ export function App() {
       if (cancelled) {
         return;
       }
-      const accent = extractAccentFromImage(image);
-      if (accent) {
-        document.documentElement.style.setProperty('--bm-accent', accent);
-      } else {
-        document.documentElement.style.removeProperty('--bm-accent');
-      }
+      setAccent(extractAccentFromImage(image));
     };
     image.onerror = () => {
       if (!cancelled) {
-        document.documentElement.style.removeProperty('--bm-accent');
+        setAccent(null);
       }
     };
     image.src = cover;
@@ -95,6 +106,7 @@ export function App() {
     if (!audio) {
       return;
     }
+    sessionReadyRef.current = false;
 
     if (!session) {
       audio.pause();
@@ -204,7 +216,7 @@ export function App() {
 
   const handleTimeUpdate = (): void => {
     const audio = audioRef.current;
-    if (!audio || !session) {
+    if (!audio || !session || !sessionReadyRef.current) {
       return;
     }
     const now = Date.now();
@@ -275,6 +287,7 @@ export function App() {
   };
 
   const handlePlay = (): void => {
+    sessionReadyRef.current = true;
     clearPauseReport();
     if (session) {
       postToHost({ type: 'audio/state', trackId: session.trackId, playing: true });
@@ -283,7 +296,7 @@ export function App() {
 
   const handlePause = (): void => {
     const audio = audioRef.current;
-    if (!session || !audio || audio.ended || audio.readyState === 0) {
+    if (!session || !audio || !sessionReadyRef.current || audio.ended || audio.readyState === 0) {
       return;
     }
     clearPauseReport();
@@ -306,6 +319,11 @@ export function App() {
       ...(mediaError?.code !== undefined ? { code: mediaError.code } : {}),
       ...(mediaError?.message ? { message: mediaError.message } : {}),
     });
+  };
+
+  const handleLoadedMetadata = (): void => {
+    sessionReadyRef.current = true;
+    scheduleSeekableCheck();
   };
 
   const resumeAudio = (): void => {
@@ -398,7 +416,7 @@ export function App() {
       onEnded=${handleEnded}
       onPlay=${handlePlay}
       onPause=${handlePause}
-      onLoadedMetadata=${scheduleSeekableCheck}
+      onLoadedMetadata=${handleLoadedMetadata}
       onProgress=${scheduleSeekableCheck}
       onSeeked=${scheduleSeekableCheck}
       onError=${handleError}

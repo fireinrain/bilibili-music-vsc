@@ -12,7 +12,7 @@ export function IconButton(props: {
 }) {
   const large = props.size === 'large';
   const sizeClass = large
-    ? 'h-[46px] w-[46px] bg-btn text-btn-fg shadow-lg hover:bg-btn-hover hover:ring-2 hover:ring-accent hover:ring-offset-2 hover:ring-offset-surface'
+    ? 'h-[46px] w-[46px] bg-btn text-btn-fg shadow-lg transition-colors hover:bg-accent hover:text-accent-contrast'
     : props.compact
       ? 'h-4 w-4 opacity-40 hover:opacity-100'
       : 'h-[30px] w-[30px]';

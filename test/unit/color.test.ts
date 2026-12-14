@@ -3,6 +3,7 @@ import {
   contrastRatio,
   ensureContrast,
   parseCssRgb,
+  parseHexColor,
   pickAccentColor,
   relativeLuminance,
   toHex,
@@ -26,6 +27,13 @@ describe('color utilities', () => {
     expect(parseCssRgb('rgb(30, 30, 30)')).toEqual({ r: 30, g: 30, b: 30 });
     expect(parseCssRgb('rgba(1 2 3 / 50%)')).toEqual({ r: 1, g: 2, b: 3 });
     expect(parseCssRgb('transparent')).toBeNull();
+  });
+
+  it('parses hex colors', () => {
+    expect(parseHexColor('#4EA6EA')).toEqual({ r: 78, g: 166, b: 234 });
+    expect(parseHexColor('4ea6ea')).toEqual({ r: 78, g: 166, b: 234 });
+    expect(parseHexColor('#fff')).toBeNull();
+    expect(parseHexColor('nope')).toBeNull();
   });
 
   it('picks the most saturated frequent color', () => {

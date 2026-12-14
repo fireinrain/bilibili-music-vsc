@@ -42,6 +42,15 @@ export function parseCssRgb(value: string): Rgb | null {
   };
 }
 
+export function parseHexColor(value: string): Rgb | null {
+  const match = /^#?([0-9a-f]{6})$/i.exec(value.trim());
+  if (!match || !match[1]) {
+    return null;
+  }
+  const integer = Number.parseInt(match[1], 16);
+  return { r: (integer >> 16) & 255, g: (integer >> 8) & 255, b: integer & 255 };
+}
+
 /**
  * Quantizes RGBA pixels into 4-bit buckets and picks the most frequent
  * saturated color. Near-black, near-white and transparent pixels are ignored.

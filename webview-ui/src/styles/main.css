@@ -12,6 +12,7 @@
   --color-muted: var(--vscode-descriptionForeground, rgba(180, 180, 180, 0.75));
   --color-line: var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
   --color-accent: var(--bm-accent, var(--vscode-focusBorder, #3794ff));
+  --color-accent-contrast: var(--bm-accent-contrast, #ffffff);
   --color-hover: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.14));
   --color-active: var(--vscode-list-activeSelectionBackground);
   --color-active-fg: var(--vscode-list-activeSelectionForeground);
@@ -26,6 +27,7 @@
   :root {
     color-scheme: light dark;
     --bm-accent: var(--vscode-focusBorder, #3794ff);
+    --bm-accent-contrast: #ffffff;
   }
 
   * {
