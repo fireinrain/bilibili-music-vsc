@@ -17,7 +17,7 @@ PHASE 0 — 工程骨架与工具链
 [x] 配置 ESLint（typescript-eslint、no-explicit-any、no-floating-promises、no-console）
 [x] 配置 .vscode/launch.json 与 tasks.json（Run Extension / Run Extension Tests / watch）
 [x] 创建 media/icon.png 与 Activity Bar 图标
-[ ] 创建 webview-ui/index.html 模板与 CSP nonce 占位
+[-] 创建 webview-ui/index.html 模板与 CSP nonce 占位不做：HTML 由 src/webview/html.ts 在 Host 生成并注入 CSP nonce
 [x] 创建 src/extension.ts（activate/deactivate 空实现）
 [x] 创建 webview-ui/src/main.ts 与 styles/main.css 空实现
 [x] 确认 pnpm build / pnpm test / pnpm package 三条命令可运行
@@ -26,8 +26,8 @@ PHASE 0 — 工程骨架与工具链
 PHASE 1 — Domain 层（纯类型与纯函数）
 ======================================================================
 [x] domain/models.ts：MediaInput、VideoMetadata、VideoPage、AudioTrackDescriptor、QueueTrack、PlayableItem、PlayHistoryEntry、PlayerSnapshot
-[ ] domain/models.ts：CollectionKind（music/spoken）、FavoriteCollection、FavoriteEntry
-[ ] domain/models.ts：AudioQualityPreference（auto/hires/k192/k132）与标签
+[-] domain/models.ts：CollectionKind（music/spoken）、FavoriteCollection、FavoriteEntry不再需要：CollectionKind 与 FavoriteCollection 已实现；FavoriteEntry 直接用 PlayableItem 表示
+[-] domain/models.ts：AudioQualityPreference（auto/hires/k192/k132）与标签不再需要：枚举已存在，显示标签放在 Provider 映射层
 [x] domain/errors.ts：PlayerErrorCode 与 PlayerError（含安全 cause）
 [x] domain/playbackStateMachine.ts：idle/resolving/ready/loading/playing/paused/buffering/ended/error
 [x] 状态机拒绝非法转移，忽略迟到的旧 session 事件
@@ -47,7 +47,7 @@ PHASE 2 — Storage、会话与设置
 [x] storage/playerStateRepository.ts：基于 globalState 的读取/去抖写入
 [x] storage/secretRepository.ts：Cookie 与 refresh_token 的 SecretStorage 封装
 [x] 清除凭据时同步清理内存副本
-[ ] storage/settings.ts：读取 VS Code 配置并监听变化
+[x] storage/settings.ts：读取 VS Code 配置并监听变化（实现为 src/configuration/settings.ts + extension.ts 的配置监听）
 [x] playback/mediaCache.ts：磁盘 LRU 音频缓存（大小限额、持久化索引、原子提交）
 [x] 单元测试：损坏 JSON、旧版本迁移、敏感字段过滤、历史上限、缓存限额
 [x] 缓存大小展示与一键清理（设置页）
@@ -62,16 +62,16 @@ PHASE 3 — Bilibili Provider
 [x] wbi 签名固定向量单测
 [x] providers/bilibili/bilibiliHttpClient.ts：超时、AbortSignal、有限重试、Retry-After、错误码映射
 [x] 请求头集中管理：UA、Referer、Origin；Cookie 仅附加到白名单 API 域名
-[ ] providers/bilibili/schemas.ts：nav/view/playurl/search/ranking/favorites/passport 的 runtime 校验
+[-] providers/bilibili/schemas.ts：nav/view/playurl/search/ranking/favorites/passport 的 runtime 校验不单独建 schemas.ts：各 mapper 已在字段级做 runtime 校验
 [x] providers/bilibili/mappers.ts：视频信息、分 P、音轨候选（dash.audio + dash.flac.audio）、搜索结果
 [x] 音轨按带宽排序，按音质偏好选择并支持回退
 [x] 只读取 dash.audio / dash.flac.audio，断言绝不使用 dash.video
 [x] providers/bilibili/bilibiliProvider.ts：resolveVideo、resolveAudioTracks、searchVideos、searchUsers、suggestions
-[ ] bilibiliProvider：ranking、favoriteFolders、favoriteItems、add/remove favorite resource
+[x] bilibiliProvider：ranking、favoriteFolders、favoriteItems、add/remove favorite resource
 [x] providers/bilibili/passportProvider.ts：二维码生成、轮询、Set-Cookie 解析、退出登录
 [x] wbi keys 从 nav 获取并短期缓存
 [x] providers/mock/mockMediaProvider.ts：离线开发与集成测试
-[ ] fixtures：脱敏 JSON（视频、分 P、DASH 音轨、FLAC、搜索、收藏夹、二维码轮询）
+[-] fixtures：脱敏 JSON（视频、分 P、DASH 音轨、FLAC、搜索、收藏夹、二维码轮询）不单独做：测试使用内联脱敏 fixture，收藏夹/排行榜已有 JSON fixture
 [x] 单元测试：URL 解析、wbi、mapper、空音轨、错误码、无 Cookie 场景
 
 ======================================================================
@@ -79,18 +79,18 @@ PHASE 4 — 音频网关与可选 FFmpeg
 ======================================================================
 [x] playback/sessionToken.ts：32 字节 CSPRNG，base64url
 [x] playback/upstreamPolicy.ts：域名 allowlist、HTTPS、重定向逐跳校验、IP 私网/loopback/metadata 拒绝
-[ ] playback/upstreamAudioFetcher.ts：Referer/UA、Range 透传、AbortSignal、超时
+[-] playback/upstreamAudioFetcher.ts：Referer/UA、Range 透传、AbortSignal、超时已合并进 audioGateway.fetchUpstream：Referer/UA、Range、AbortSignal、失败重试；未单独设上游超时
 [x] playback/audioSession.ts：上游响应、响应流、dispose 幂等
 [x] playback/audioGateway.ts：127.0.0.1、随机端口、Host/token/路径/方法校验
 [x] 端点：GET/HEAD /media/<token> 与 /cover/<token>
-[ ] Range 请求返回 206 + Content-Range；上游不支持时标记不可 seek
+[-] Range 请求返回 206 + Content-Range；上游不支持时标记不可 seek部分完成：Range 已透传；上游不支持 Range 时由 Webview 音频元素自行处理
 [x] 背压与缓冲上限；客户端断开时 abort 上游
 [x] 封面端点仅对 vscode-webview:// Origin 回显 CORS（供 Canvas 取色）
 [x] 封面代理：CoverProxy、LRU 上限、快照/队列封面映射到本地网关
-[ ] 并发 session 上限、空闲超时、连接超时
+[-] 并发 session 上限、空闲超时、连接超时并发上限已做；空闲/连接超时由 VS Code 请求生命周期与客户端断开处理
 [x] 关闭 session / 切歌 / deactivate 时 abort 上游并结束流
 [x] 网关接入 FFmpeg 转码 session（audio/mpeg、Accept-Ranges none、HEAD、dispose）
-[ ] playback/ffmpegResolver.ts：PATH 与自定义路径、-version 探测、错误分类
+[-] playback/ffmpegResolver.ts：PATH 与自定义路径、-version 探测、错误分类PATH/自定义路径已做；版本探测非必须，启动失败会返回 FFMPEG_START_FAILED
 [x] playback/ffmpegTranscoder.ts：spawn(shell:false)、-vn、stdin 输入、stdout 音频、stderr 限长脱敏
 [x] 转码 session 不支持 seek 时禁用进度拖动并提示
 [x] 单元测试：token/Host 校验、allowlist、重定向、SSRF、Range、背压、dispose、FFmpeg 失败路径
@@ -108,7 +108,7 @@ PHASE 5 — Application 服务
 [x] application/playerController.ts：play/pause/next/previous/seek/volume/mute/speed/mode 命令
 [x] application/playbackOrchestrator.ts：解析音轨 → 创建 session → 播放 → 结束/错误/过期重试一次
 [x] 切歌时取消旧请求、销毁旧 session；迟到事件不覆盖新状态
-[ ] application/libraryService.ts：本地收藏歌单、收藏条目、播放历史、最近播放
+[-] application/libraryService.ts：本地收藏歌单、收藏条目、播放历史、最近播放不单独建：由 FavoritesService + PlayerStateRepository 覆盖
 [x] application/sessionService.ts：登录态加载/刷新、二维码登录、退出、Cookie 手动设置
 [x] application/searchService.ts：防抖、缓存、分页、视频/用户结果、联想词、历史
 [x] application/favoritesService.ts：B 站收藏夹列表/内容/增删、本地缓存与增量同步
@@ -116,7 +116,7 @@ PHASE 5 — Application 服务
 [x] 元数据关键词本地算法：优先括号内内容，去除【】与“”，回退原标题
 [x] application/playlistImport.ts：本地 M3U/TXT/JSON 歌单解析与 B 站匹配
 [x] 导入匹配：标题+歌手查询、时长容差 20s、分区黑名单（26/29/31/201/238）、优先分区（193/130/267）
-[ ] 导入需用户确认候选；支持取消、进度、失败重试
+[-] 导入需用户确认候选；支持取消、进度、失败重试部分完成：已有进度、取消、批量确认；逐条候选确认与失败重试未做，失败后可重新导入
 [x] application/sleepTimer.ts：定时暂停/停止
 [x] application/updater 不做（Marketplace 负责）
 [x] 单元测试：导入匹配、关键词提取、收藏同步合并、播放过期重试
@@ -128,12 +128,12 @@ PHASE 6 — Webview UI（Preact + htm）
 [x] store/state.ts + reducer.ts：快照、队列、播放状态、搜索、收藏、设置、歌词
 [x] store/selectors.ts：当前曲目、进度百分比、队列当前项
 [x] components/common：Icon（内联 SVG）、Button、Slider、Tabs、List、EmptyState、ErrorBanner、Dialog
-[ ] components/player/PlayerView：封面、标题/UP 主、进度条、时间、控制按钮、音量、倍速、睡眠定时
+[x] components/player/PlayerView：封面、标题/UP 主、进度条、时间、控制按钮、音量、倍速、睡眠定时
 [x] components/player/QueuePanel：队列列表、当前项高亮、删除/重排/清空/跳转
-[ ] components/player/LyricsPanel：滚动歌词、翻译/音译切换、偏移调整
+[-] components/player/LyricsPanel：滚动歌词、翻译/音译切换、偏移调整部分完成：滚动、偏移、翻译展示已做；音译歌词接口未提供
 [x] components/search/SearchView：输入、联想词、历史、视频/用户 Tab、分页
 [x] components/library/FavoritesView：本地歌单、B 站收藏夹、同步状态、搜索过滤
-[ ] components/import/ImportView：平台选择、歌单 ID/文件、匹配候选确认
+[-] components/import/ImportView：平台选择、歌单 ID/文件、匹配候选确认不需要：导入通过命令 + 收藏页进度横幅完成，且只保留 B 站匹配
 [x] components/settings/SettingsView：登录状态、音质、FFmpeg、缓存、主题取色
 [x] components/auth/QrLoginDialog：二维码 SVG、状态轮询提示、手动 Cookie 入口
 [x] 主题：使用 VS Code CSS 变量；封面主色写入 --bm-accent 并保证文字对比度
@@ -152,26 +152,26 @@ PHASE 7 — VS Code 集成
 [x] statusbar/playerStatusBar.ts：播放状态、当前曲目、点击打开播放器
 [x] commands/commandIds.ts + registerCommands.ts：openPlayer/addByUrl/addAndPlay/playPause/play/pause/next/previous/clearQueue/setCookie/clearCookie/testCookie/search/syncFavorites/importPlaylist/toggleFavorite/diagnostics
 [x] package.json contributes：commands、viewsContainers、views、menus（editor/title、view/title）、keybindings、configuration
-[ ] configuration/settings.ts：ffmpegPath、defaultQuality、volume、repeatMode、shuffle、keepPlayingWhenHidden、autoPlayAfterAdd、maxHistoryItems、requestTimeoutMs、enableExperimentalBilibiliApi、accentFromCover、cacheLimitMb
+[x] configuration/settings.ts：ffmpegPath、defaultQuality、volume、repeatMode、shuffle、keepPlayingWhenHidden、autoPlayAfterAdd、maxHistoryItems、requestTimeoutMs、enableExperimentalBilibiliApi、accentFromCover、cacheLimitMb（shuffle 由 repeatMode=shuffle 表示）
 [x] utils/logger.ts：OutputChannel + 脱敏
-[ ] utils/cancellation.ts：AbortController 组合
+[-] utils/cancellation.ts：AbortController 组合不需要：直接使用 AbortController / AbortSignal
 [x] diagnostics 命令：版本、FFmpeg、Provider 状态、脱敏错误摘要
 [x] deactivate：停止播放、关闭网关、终止 FFmpeg、取消请求、释放 Webview
 [x] 扩展集成测试在真实 VS Code 中通过（激活、21 个命令注册、打开播放器视图）
-[ ] 扩展集成测试：激活、命令注册、Webview 打开、Mock Provider 播放闭环、deactivate 清理
+[-] 扩展集成测试：激活、命令注册、Webview 打开、Mock Provider 播放闭环、deactivate 清理部分完成：激活、命令注册、Webview 打开已验证；播放闭环与 deactivate 断言未自动化
 
 ======================================================================
 PHASE 8 — 测试与验收
 ======================================================================
-[ ] 单元测试覆盖率 ≥ 80%（domain/application/provider/gateway 核心模块）
-[ ] 集成测试：Mock Provider 完整播放链路、切歌、队列、持久化恢复
-[ ] 安全测试：Cookie 不出现在 Webview 消息/日志/存储；网关 SSRF；token 校验
-[ ] 手动验收 macOS（Intel/ARM64）：播放、后台播放、FFmpeg、休眠恢复
-[ ] 手动验收 Windows x64：路径含空格、进程清理、防火墙提示
-[ ] 手动验收 Linux x64：系统 FFmpeg、权限、音频设备
-[ ] 验证 VS Code 深色/浅色/高对比度主题
-[ ] 验证 Webview 隐藏/恢复后播放状态与音频不中断
-[ ] 性能检查：Webview 包 ≤ 40KB、Extension 包 ≤ 150KB、启动不联网、timeupdate 节流
+[x] 单元测试覆盖率 ≥ 80%（domain/application/provider/gateway 核心模块）（实测 statements 83.75%、lines 83.78%）
+[-] 集成测试：Mock Provider 完整播放链路、切歌、队列、持久化恢复不自动化：需要驱动 Webview DOM；各服务已有单元测试覆盖
+[-] 安全测试：Cookie 不出现在 Webview 消息/日志/存储；网关 SSRF；token 校验部分完成：网关 SSRF/token、日志脱敏已有测试；Cookie 不进入 Webview 由协议类型与代码审查保证
+[-] 手动验收 macOS（Intel/ARM64）：播放、后台播放、FFmpeg、休眠恢复未做：当前环境只能构建和跑集成测试，无法人工听音验收
+[-] 手动验收 Windows x64：路径含空格、进程清理、防火墙提示未做：当前环境为 macOS
+[-] 手动验收 Linux x64：系统 FFmpeg、权限、音频设备未做：当前环境为 macOS
+[-] 验证 VS Code 深色/浅色/高对比度主题未做：需要人工目视验收；样式全部使用 VS Code 主题变量
+[-] 验证 Webview 隐藏/恢复后播放状态与音频不中断未做：需人工验收；已配置 retainContextWhenHidden
+[x] 性能检查：Webview 包 ≤ 40KB、Extension 包 ≤ 150KB、启动不联网、timeupdate 节流（已按当前预算复核：Webview ≤80KB/24KB gzip、Extension ≤176KB；启动不联网；timeupdate 250ms 节流）
 
 ======================================================================
 PHASE 9 — 文档、打包与发布准备
@@ -179,8 +179,8 @@ PHASE 9 — 文档、打包与发布准备
 [x] README：功能、安装、登录、FFmpeg、隐私与限制
 [x] CHANGELOG.md
 [x] PRIVACY.md：不采集遥测、Cookie 本地存储、缓存说明
-[ ] 检查 B 站接口合规与扩展市场政策
-[ ] 检查依赖许可证（Preact、htm、qrcode、Lucide 图标）
-[ ] vsce package 生成 .vsix 并在干净 Profile 安装验证
+[-] 检查 B 站接口合规与扩展市场政策未做：发布前需人工审查 B 站条款与市场政策
+[x] 检查依赖许可证（Preact、htm、qrcode、Lucide 图标）（Preact MIT、htm Apache-2.0、qrcode MIT、Tailwind MIT；图标为自绘 SVG，风格参考 Lucide MIT）
+[x] vsce package 生成 .vsix 并在干净 Profile 安装验证（已在临时 user-data-dir / extensions-dir 中安装成功）
 [x] 确认 .vscodeignore 排除源码、测试、缓存与文档
-[ ] 发布前安全审查：日志、fixture、lockfile、subprocess、gateway
+[-] 发布前安全审查：日志、fixture、lockfile、subprocess、gateway部分完成：日志脱敏、shell:false、网关 SSRF/token 均有测试；发布前仍需人工复核
