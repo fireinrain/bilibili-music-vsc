@@ -266,6 +266,7 @@ describe('SettingsView', () => {
           statusBarControls: true,
           statusBarTrack: true,
           statusBarLyrics: false,
+          preferWasmFfmpeg: true,
           colorTheme: 'auto',
           ffmpeg: { available: false },
         }}
@@ -288,6 +289,7 @@ describe('SettingsView', () => {
     root.querySelector<HTMLInputElement>('input[aria-label="状态栏曲目信息"]')?.click();
     root.querySelector<HTMLInputElement>('input[aria-label="状态栏歌词"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="樱花"]')?.click();
+    root.querySelector<HTMLInputElement>('input[aria-label="优先使用 FFmpeg WASM"]')?.click();
 
     expect(commands).toEqual([
       { type: 'settings/setQuality', value: 'k192' },
@@ -298,6 +300,7 @@ describe('SettingsView', () => {
       { type: 'settings/setStatusBarTrack', value: false },
       { type: 'settings/setStatusBarLyrics', value: true },
       { type: 'settings/setTheme', value: 'sakura' },
+      { type: 'settings/setWasmFfmpeg', value: false },
     ]);
   });
 

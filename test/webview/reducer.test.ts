@@ -125,6 +125,7 @@ describe('webview reducer', () => {
         statusBarControls: true,
         statusBarTrack: false,
         statusBarLyrics: true,
+        preferWasmFfmpeg: true,
         colorTheme: 'ocean',
         ffmpeg: { available: false },
       },
@@ -135,6 +136,7 @@ describe('webview reducer', () => {
       statusBarControls: true,
       statusBarTrack: false,
       statusBarLyrics: true,
+        preferWasmFfmpeg: true,
       colorTheme: 'ocean',
       ffmpeg: { available: false },
     });
@@ -190,6 +192,8 @@ describe('webview reducer', () => {
     expect(state.error).toBeNull();
     state = reducer(state, { type: 'ui/libraryFilter', value: 'rock' });
     expect(state.libraryFilter).toBe('rock');
+    state = reducer(state, { type: 'ui/wasmBusy', value: true });
+    expect(state.wasmBusy).toBe(true);
   });
 
   it('appends later search pages and deduplicates', () => {

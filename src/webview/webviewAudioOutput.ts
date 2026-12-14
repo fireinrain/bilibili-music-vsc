@@ -13,8 +13,15 @@ export class WebviewAudioOutput implements AudioOutput {
     this.post = post;
   }
 
-  play(mediaUrl: string, trackId: string): Promise<void> {
-    this.post({ type: 'playback/session', session: { trackId, mediaUrl } });
+  play(mediaUrl: string, trackId: string, transcode?: 'wasm' | 'system' | 'none'): Promise<void> {
+    this.post({
+      type: 'playback/session',
+      session: {
+        trackId,
+        mediaUrl,
+        ...(transcode ? { transcode } : {}),
+      },
+    });
     return Promise.resolve();
   }
 

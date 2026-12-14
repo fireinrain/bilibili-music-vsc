@@ -139,8 +139,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const orchestrator = new PlaybackOrchestrator({
     resolveSource: (item, signal) => sourceResolver.resolve(item, settings.defaultQuality, signal),
     openSession: async (source) => {
+      const useWasm =
+        source.requiresTranscode && !preferSystemTranscode && settings.preferWasmFfmpeg;
       let transcode: AudioSessionTranscode | undefined;
-      if (source.requiresTranscode) {
+      if (source.requiresTranscode && !useWasm) {
         const ffmpeg = findFfmpeg({ configuredPath: settings.ffmpegPath });
         if (!ffmpeg) {
           throw new PlayerError(
@@ -164,7 +166,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const prepared: PreparedPlayback = {
         trackId: source.trackId,
         mediaUrl: resource.url,
-        seekable: source.seekable,
+        seekable: useWasm ? true : source.seekable,
+        transcode: useWasm ? 'wasm' : transcode ? 'system' : 'none',
         dispose: () => gateway.disposeSession(resource.token),
       };
       if (source.durationSeconds !== undefined) {
@@ -228,6 +231,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let lyricsController: AbortController | null = null;
   let currentTrackId: string | null = null;
   let retriedTrackId: string | null = null;
+  let preferSystemTranscode = false;
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -407,6 +411,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         statusBarTrack: current.statusBarTrack,
         statusBarLyrics: current.statusBarLyrics,
         colorTheme: themeOverride ?? current.colorTheme,
+        preferWasmFfmpeg: current.preferWasmFfmpeg,
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -1136,6 +1141,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }
         return;
       }
+      case 'settings/setWasmFfmpeg':
+        await vscode.workspace
+          .getConfiguration(SETTINGS_SECTION)
+          .update('preferWasmFfmpeg', command.value, vscode.ConfigurationTarget.Global);
+        postSettingsState();
+        return;
       case 'openSettings':
         await vscode.commands.executeCommand(
           'workbench.action.openSettings',
@@ -1234,6 +1245,18 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (trackId === queue.view.currentItem?.id) {
         player.onTimeUpdate(position, duration);
         updateStatusBarLyric();
+      }
+    },
+    onWasmFallback: async (trackId) => {
+      if (trackId !== queue.view.currentItem?.id) {
+        return;
+      }
+      logger.warn('FFmpeg WASM failed, falling back to system FFmpeg');
+      preferSystemTranscode = true;
+      try {
+        await player.playTrack();
+      } finally {
+        preferSystemTranscode = false;
       }
     },
   });

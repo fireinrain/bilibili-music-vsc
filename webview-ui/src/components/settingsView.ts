@@ -171,6 +171,12 @@ export function SettingsView(props: {
       onChange=${(value: boolean) => props.send({ type: 'settings/setStatusBarLyrics', value })}
     />
 
+    <${CheckboxRow}
+      label="优先使用 FFmpeg WASM"
+      checked=${props.settingsInfo?.preferWasmFfmpeg ?? true}
+      onChange=${(value: boolean) => props.send({ type: 'settings/setWasmFfmpeg', value })}
+    />
+
     <div class="flex items-center justify-between gap-2 py-1 text-xs">
       <span>FFmpeg</span>
       <div class="flex flex-wrap items-center justify-end gap-1">

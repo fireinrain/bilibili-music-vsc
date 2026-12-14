@@ -169,18 +169,18 @@ describe('parseWebviewMessage', () => {
       }),
     ).not.toBeNull();
     expect(
-      parseWebviewMessage({
-        type: 'audio/error',
-        trackId: 't1',
-        code: 4,
-        message: 'unsupported',
-      }),
+      parseWebviewMessage({ type: 'audio/error', trackId: 't1', code: 4, message: 'unsupported' }),
     ).toEqual({
       type: 'audio/error',
       trackId: 't1',
       code: 4,
       message: 'unsupported',
     });
+    expect(parseWebviewMessage({ type: 'audio/wasmFallback', trackId: 't1' })).toEqual({
+      type: 'audio/wasmFallback',
+      trackId: 't1',
+    });
+    expect(parseWebviewMessage({ type: 'audio/wasmFallback' })).toBeNull();
     expect(
       parseWebviewMessage({
         type: 'audio/timeupdate',
@@ -334,6 +334,7 @@ describe('parseHostMessage', () => {
           statusBarControls: true,
           statusBarTrack: true,
           statusBarLyrics: false,
+          preferWasmFfmpeg: true,
           colorTheme: 'auto',
           ffmpeg: { available: true, source: 'path' },
         },
@@ -346,6 +347,7 @@ describe('parseHostMessage', () => {
         statusBarControls: true,
         statusBarTrack: true,
         statusBarLyrics: false,
+          preferWasmFfmpeg: true,
         colorTheme: 'auto',
         ffmpeg: { available: true, source: 'path' },
       },

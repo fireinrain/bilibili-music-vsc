@@ -28,6 +28,7 @@ export interface SettingsStateView {
   statusBarTrack: boolean;
   statusBarLyrics: boolean;
   colorTheme: ColorThemeId;
+  preferWasmFfmpeg: boolean;
   ffmpeg: { available: boolean; source?: 'configured' | 'path' | 'managed' };
 }
 
@@ -80,6 +81,7 @@ export interface SessionView {
   trackId: string;
   mediaUrl: string;
   durationSeconds?: number;
+  transcode?: 'wasm' | 'system' | 'none';
 }
 
 export interface PartItemView {
@@ -256,6 +258,7 @@ export type PlayerCommand =
   | { type: 'settings/setStatusBarTrack'; value: boolean }
   | { type: 'settings/setStatusBarLyrics'; value: boolean }
   | { type: 'settings/setTheme'; value: ColorThemeId }
+  | { type: 'settings/setWasmFfmpeg'; value: boolean }
   | { type: 'settings/refresh' }
   | { type: 'openSettings' };
 
@@ -265,7 +268,8 @@ export type WebviewToHostMessage =
   | { type: 'audio/ended'; trackId: string }
   | { type: 'audio/error'; trackId: string; code?: number; message?: string }
   | { type: 'audio/timeupdate'; trackId: string; positionSeconds: number; durationSeconds: number }
-  | { type: 'audio/volumechange'; volume: number; muted: boolean };
+  | { type: 'audio/volumechange'; volume: number; muted: boolean }
+  | { type: 'audio/wasmFallback'; trackId: string };
 
 export type HostToWebviewMessage =
   | { type: 'state/snapshot'; snapshot: PlayerSnapshotView }
@@ -379,6 +383,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'settings/setStatusBarTrack': { value: 'boolean' },
   'settings/setStatusBarLyrics': { value: 'boolean' },
   'settings/setTheme': { value: 'theme' },
+  'settings/setWasmFfmpeg': { value: 'boolean' },
   'settings/refresh': {},
   openSettings: {},
 };
@@ -490,6 +495,10 @@ export function parseWebviewMessage(value: unknown): WebviewToHostMessage | null
     case 'audio/volumechange':
       return isFiniteNumber(value.volume) && value.volume >= 0 && value.volume <= 1 && typeof value.muted === 'boolean'
         ? { type: 'audio/volumechange', volume: value.volume, muted: value.muted }
+        : null;
+    case 'audio/wasmFallback':
+      return isShortString(value.trackId)
+        ? { type: 'audio/wasmFallback', trackId: value.trackId }
         : null;
     default:
       return null;
@@ -734,6 +743,9 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
       if (typeof value.settings.accentFromCover !== 'boolean') {
         return null;
       }
+      if (typeof value.settings.preferWasmFfmpeg !== 'boolean') {
+        return null;
+      }
       const colorTheme = value.settings.colorTheme;
       if (
         typeof colorTheme !== 'string' ||
@@ -757,6 +769,7 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
           statusBarTrack: value.settings.statusBarTrack,
           statusBarLyrics: value.settings.statusBarLyrics,
           colorTheme: colorTheme as ColorThemeId,
+          preferWasmFfmpeg: value.settings.preferWasmFfmpeg,
           ffmpeg: {
             available: value.settings.ffmpeg.available === true,
             ...(source ? { source } : {}),

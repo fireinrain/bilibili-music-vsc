@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.42
+
+- 新增 FFmpeg WASM 支持：在 Webview 内转码，默认优先使用，失败自动回退系统 FFmpeg
+- 设置页新增「优先使用 FFmpeg WASM」开关
+- WASM 核心资源随 VSIX 打包；CSP 增加 wasm-unsafe-eval、worker/blob 许可
+
 ## 0.0.41
 
 - 打包时排除 .github 工作流文件

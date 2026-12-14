@@ -13,6 +13,7 @@ export type WebviewAction =
   | { type: 'ui/closeDetail' }
   | { type: 'ui/libraryFilter'; value: string }
   | { type: 'ui/dismissImport' }
+  | { type: 'ui/wasmBusy'; value: boolean }
   | { type: 'ui/clearError' };
 
 export function reducer(state: WebviewState, action: WebviewAction): WebviewState {
@@ -31,6 +32,8 @@ export function reducer(state: WebviewState, action: WebviewAction): WebviewStat
       return { ...state, libraryFilter: action.value };
     case 'ui/dismissImport':
       return { ...state, importState: null };
+    case 'ui/wasmBusy':
+      return { ...state, wasmBusy: action.value };
     case 'ui/clearError':
       return { ...state, error: null };
     default:

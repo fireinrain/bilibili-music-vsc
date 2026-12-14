@@ -27,7 +27,7 @@ class FakeOutput implements AudioOutput {
   volumes: Array<[number, boolean]> = [];
   speeds: number[] = [];
 
-  play(mediaUrl: string, trackId: string): Promise<void> {
+  play(mediaUrl: string, trackId: string, _transcode?: 'wasm' | 'system' | 'none'): Promise<void> {
     this.played.push(`${trackId}:${mediaUrl}`);
     return Promise.resolve();
   }

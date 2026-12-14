@@ -11,6 +11,9 @@ export function renderPlayerHtml(webview: vscode.Webview, extensionUri: vscode.U
     vscode.Uri.joinPath(extensionUri, 'dist', 'webview', 'main.css'),
   );
   const csp = buildContentSecurityPolicy(webview, nonce);
+  const ffmpegBase = webview
+    .asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview', 'ffmpeg'))
+    .toString();
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -22,7 +25,7 @@ export function renderPlayerHtml(webview: vscode.Webview, extensionUri: vscode.U
     <title>Bilibili Music</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app" data-ffmpeg-base="${ffmpegBase}"></div>
     <script nonce="${nonce}" src="${scriptUri.toString()}"></script>
   </body>
 </html>`;

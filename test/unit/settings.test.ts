@@ -21,6 +21,11 @@ describe('readSettings', () => {
     expect(settings.statusBarTrack).toBe(true);
     expect(settings.statusBarLyrics).toBe(false);
     expect(settings.colorTheme).toBe('auto');
+    expect(settings.preferWasmFfmpeg).toBe(true);
+  });
+
+  it('reads the WASM preference', () => {
+    expect(readSettings(reader({ preferWasmFfmpeg: false })).preferWasmFfmpeg).toBe(false);
   });
 
   it('reads a valid color theme and falls back for unknown values', () => {

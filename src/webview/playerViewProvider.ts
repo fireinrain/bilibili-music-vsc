@@ -11,6 +11,7 @@ export interface PlayerViewHandlers {
   onAudioEnded(trackId: string): void | Promise<void>;
   onAudioError(trackId: string, code?: number, message?: string): void;
   onAudioTimeUpdate(trackId: string, positionSeconds: number, durationSeconds: number): void;
+  onWasmFallback(trackId: string): void | Promise<void>;
   onReady(): void | Promise<void>;
 }
 
@@ -117,6 +118,9 @@ export class PlayerViewProvider implements vscode.WebviewViewProvider {
         );
         return;
       case 'audio/volumechange':
+        return;
+      case 'audio/wasmFallback':
+        await this.handlers.onWasmFallback(message.trackId);
         return;
     }
   }

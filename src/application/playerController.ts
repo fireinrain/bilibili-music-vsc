@@ -14,7 +14,7 @@ export interface QueuePort {
 }
 
 export interface AudioOutput {
-  play(mediaUrl: string, trackId: string): Promise<void>;
+  play(mediaUrl: string, trackId: string, transcode?: 'wasm' | 'system' | 'none'): Promise<void>;
   pause(): void;
   resume(): Promise<void>;
   stop(): void;
@@ -120,7 +120,7 @@ export class PlayerController {
       this.status = 'loading';
       this.emit();
 
-      await this.output.play(prepared.mediaUrl, prepared.trackId);
+      await this.output.play(prepared.mediaUrl, prepared.trackId, prepared.transcode);
       if (requestId !== this.requestId) {
         this.output.stop();
         return;

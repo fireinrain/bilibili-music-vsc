@@ -34,7 +34,7 @@ function nextMode(mode: QueueMode): QueueMode {
 }
 
 export function PlayerView(props: { state: WebviewState; send: (command: PlayerCommand) => void }) {
-  const { queue, playback, lyrics, parts, sleepTimer } = props.state;
+  const { queue, playback, lyrics, parts, sleepTimer, wasmBusy } = props.state;
   const [panel, setPanel] = useState<'lyrics' | 'queue'>('lyrics');
 
   const track = queue.currentIndex === null ? null : (queue.items[queue.currentIndex] ?? null);
@@ -76,11 +76,16 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
           <p class="m-0 max-w-full truncate text-[11.5px] text-muted">
             ${[track?.artist ?? track?.author, track?.pageTitle].filter(Boolean).join(' · ')}
           </p>
-          <span
-            class=${`rounded-full bg-[var(--vscode-badge-background,rgba(128,128,128,0.2))] px-2 py-0.5 text-[10px] text-[var(--vscode-badge-foreground,inherit)] ${playback.status === 'error' ? 'text-danger' : ''}`}
-          >
-            ${STATUS_LABELS[playback.status]}
-          </span>
+          ${wasmBusy
+            ? html`<span
+                class="rounded-full bg-[var(--vscode-badge-background,rgba(128,128,128,0.2))] px-2 py-0.5 text-[10px] text-accent"
+                >WASM 转码中…</span
+              >`
+            : html`<span
+                class=${`rounded-full bg-[var(--vscode-badge-background,rgba(128,128,128,0.2))] px-2 py-0.5 text-[10px] text-[var(--vscode-badge-foreground,inherit)] ${playback.status === 'error' ? 'text-danger' : ''}`}
+              >
+                ${STATUS_LABELS[playback.status]}
+              </span>`}
           ${playback.errorMessage
             ? html`<span class="max-w-full break-words text-[11px] text-danger"
                 >${playback.errorMessage}</span

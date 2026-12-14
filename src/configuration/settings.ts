@@ -21,6 +21,7 @@ export interface ExtensionSettings {
   statusBarTrack: boolean;
   statusBarLyrics: boolean;
   colorTheme: ColorThemeId;
+  preferWasmFfmpeg: boolean;
 }
 
 export interface ConfigReader {
@@ -58,6 +59,7 @@ export function readSettings(reader: ConfigReader): ExtensionSettings {
     statusBarTrack: reader.get<boolean>('statusBar.showTrack', true),
     statusBarLyrics: reader.get<boolean>('statusBar.showLyrics', false),
     colorTheme: readColorTheme(reader),
+    preferWasmFfmpeg: reader.get<boolean>('preferWasmFfmpeg', true),
   };
 }
 

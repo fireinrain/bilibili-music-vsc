@@ -2,7 +2,7 @@
   "name": "bilibili-music-vsc",
   "displayName": "Bilibili Music",
   "description": "Play Bilibili video audio tracks as music inside VS Code. Audio only, never video.",
-  "version": "0.0.41",
+  "version": "0.0.42",
   "publisher": "bilibili-music",
   "license": "MIT",
   "private": true,
@@ -326,6 +326,11 @@
           ],
           "default": "auto",
           "description": "界面强调色主题。"
+        },
+        "bilibiliAudio.preferWasmFfmpeg": {
+          "type": "boolean",
+          "default": true,
+          "description": "优先使用 FFmpeg WASM 转码（在 Webview 内运行）；失败时自动回退到系统 FFmpeg。"
         }
       }
     }
@@ -349,6 +354,9 @@
     ]
   },
   "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@ffmpeg/ffmpeg": "^0.12.15",
+    "@ffmpeg/util": "^0.12.2",
     "htm": "^3.1.1",
     "preact": "^11.3.0",
     "qrcode": "^1.5.4"

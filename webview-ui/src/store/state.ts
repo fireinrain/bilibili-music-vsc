@@ -44,6 +44,7 @@ export interface WebviewState {
   importState: ImportStateView | null;
   librarySync: LibrarySyncStateView | null;
   sleepTimer: SleepTimerView | null;
+  wasmBusy: boolean;
 }
 
 export const emptyQueue: QueueView = {
@@ -84,4 +85,5 @@ export const initialState: WebviewState = {
   importState: null,
   librarySync: null,
   sleepTimer: null,
+  wasmBusy: false,
 };

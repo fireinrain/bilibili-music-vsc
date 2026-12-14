@@ -96,7 +96,7 @@
 
 | 产物                    | 预算（minify 后）        |
 | ----------------------- | ----------------------- |
-| `dist/webview/main.js`  | ≤ 80KB / ≤ 24KB gzip     |
+| `dist/webview/main.js`  | ≤ 96KB / ≤ 28KB gzip     |
 | `dist/webview/main.css` | ≤ 36KB / ≤ 8KB gzip      |
 | `dist/extension.js`     | ≤ 176KB（不含 `vscode`） |
 

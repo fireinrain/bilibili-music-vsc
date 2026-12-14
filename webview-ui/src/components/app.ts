@@ -4,6 +4,7 @@ import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
 import { onHostMessage, postToHost } from '../bridge/vscodeApi';
 import { extractAccentFromImage } from '../store/accent';
 import { themeAccent } from '../store/colorThemes';
+import { transcodeToMp3 } from '../store/wasmFfmpeg';
 import { reducer } from '../store/reducer';
 import { currentTrack } from '../store/selectors';
 import { initialState, type TabId } from '../store/state';
@@ -25,6 +26,7 @@ export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [needsGesture, setNeedsGesture] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
   const lastTimeUpdate = useRef(0);
   const session = state.session;
   const playback = state.playback;
@@ -85,17 +87,60 @@ export function App() {
     if (!audio) {
       return;
     }
-    if (session) {
-      if (audio.src !== session.mediaUrl) {
-        audio.src = session.mediaUrl;
-        audio.load();
-      }
-    } else {
+
+    if (!session) {
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+      dispatch({ type: 'ui/wasmBusy', value: false });
+      return;
     }
-  }, [session?.mediaUrl]);
+
+    if (session.transcode === 'wasm') {
+      let cancelled = false;
+      dispatch({ type: 'ui/wasmBusy', value: true });
+      void (async () => {
+        try {
+          const response = await fetch(session.mediaUrl);
+          if (!response.ok) {
+            throw new Error(`audio fetch failed: ${response.status}`);
+          }
+          const input = new Uint8Array(await response.arrayBuffer());
+          const mp3 = await transcodeToMp3(input);
+          if (cancelled) {
+            return;
+          }
+          if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+          }
+          const buffer = new ArrayBuffer(mp3.byteLength);
+          new Uint8Array(buffer).set(mp3);
+          blobUrlRef.current = URL.createObjectURL(new Blob([buffer], { type: 'audio/mpeg' }));
+          audio.src = blobUrlRef.current;
+          audio.load();
+          dispatch({ type: 'ui/wasmBusy', value: false });
+        } catch {
+          if (!cancelled) {
+            dispatch({ type: 'ui/wasmBusy', value: false });
+            postToHost({ type: 'audio/wasmFallback', trackId: session.trackId });
+          }
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    dispatch({ type: 'ui/wasmBusy', value: false });
+    if (audio.src !== session.mediaUrl) {
+      audio.src = session.mediaUrl;
+      audio.load();
+    }
+  }, [session?.mediaUrl, session?.transcode, session?.trackId]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -112,13 +157,20 @@ export function App() {
     ) {
       audio.pause();
     }
-    if (playback.status === 'playing' && session) {
+    if (playback.status === 'playing' && session && !state.wasmBusy) {
       void audio
         .play()
         .then(() => setNeedsGesture(false))
         .catch(() => setNeedsGesture(true));
     }
-  }, [playback.status, playback.volume, playback.muted, playback.speed, session?.mediaUrl]);
+  }, [
+    playback.status,
+    playback.volume,
+    playback.muted,
+    playback.speed,
+    session?.mediaUrl,
+    state.wasmBusy,
+  ]);
 
   useEffect(() => {
     const audio = audioRef.current;

@@ -18,6 +18,7 @@ export interface PreparedPlayback {
   mediaUrl: string;
   durationSeconds?: number;
   seekable?: boolean;
+  transcode?: 'wasm' | 'system' | 'none';
   dispose(): void;
 }
 
