@@ -37,17 +37,25 @@ export function LyricsPanel(props: {
       const elementRect = element.getBoundingClientRect();
       const delta =
         elementRect.top - containerRect.top - containerRect.height / 2 + elementRect.height / 2;
-      current.scrollTop = Math.max(0, current.scrollTop + delta);
+      if (Math.abs(delta) > 1) {
+        current.scrollTop = Math.max(0, Math.round(current.scrollTop + delta));
+      }
     };
 
     center();
+    // Re-center after the active line's font-size transition settles.
+    const timer = setTimeout(center, 220);
 
-    if (typeof ResizeObserver !== 'function') {
-      return;
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver === 'function') {
+      observer = new ResizeObserver(() => center());
+      observer.observe(container);
     }
-    const observer = new ResizeObserver(() => center());
-    observer.observe(container);
-    return () => observer.disconnect();
+
+    return () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+    };
   }, [active]);
 
   if (!lyrics || lyrics.lines.length === 0) {
@@ -98,7 +106,7 @@ export function LyricsPanel(props: {
     </header>
 
     <div
-      class="relative flex h-40 flex-col gap-1.5 overflow-y-auto scroll-smooth px-1 [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]"
+      class="relative flex h-40 shrink-0 flex-col gap-1.5 overflow-y-auto px-1 [mask-image:linear-gradient(to_bottom,transparent,#000_18%,#000_82%,transparent)]"
       ref=${containerRef}
     >
       <div class="h-20 shrink-0" aria-hidden="true"></div>
