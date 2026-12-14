@@ -41,8 +41,8 @@ export function isValidGatewayHost(hostHeader: string | undefined, port: number)
   return hostHeader === `127.0.0.1:${port}`;
 }
 
-/** Cover responses may only be read cross-origin by the VS Code webview (for canvas). */
-export function isAllowedCoverOrigin(origin: string | undefined): origin is string {
+/** Only the VS Code webview origin may read gateway responses cross-origin. */
+export function isAllowedWebviewOrigin(origin: string | undefined): origin is string {
   if (!origin) {
     return false;
   }

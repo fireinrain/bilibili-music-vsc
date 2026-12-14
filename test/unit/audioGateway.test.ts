@@ -278,6 +278,35 @@ describe('AudioGateway', () => {
     expect(response.headers.allow).toBe('GET, HEAD');
   });
 
+  it('only exposes CORS for media requests from the webview', async () => {
+    const { fetchImpl } = upstream();
+    const { gateway, port } = await startGateway({ upstreamFetch: fetchImpl });
+    const resource = gateway.registerMedia({
+      url: 'https://upos.example.bilivideo.com/a.m4s',
+    });
+
+    const allowed = await request(port, resource.path, {
+      headers: { Origin: 'vscode-webview://abc' },
+    });
+    expect(allowed.headers['access-control-allow-origin']).toBe('vscode-webview://abc');
+
+    const denied = await request(port, resource.path, {
+      headers: { Origin: 'https://evil.com' },
+    });
+    expect(denied.headers['access-control-allow-origin']).toBeUndefined();
+
+    const preflight = await request(port, resource.path, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'vscode-webview://abc',
+        'Access-Control-Request-Headers': 'range',
+      },
+    });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers['access-control-allow-origin']).toBe('vscode-webview://abc');
+    expect(preflight.headers['access-control-allow-headers']).toBe('Range');
+  });
+
   it('only exposes CORS for cover requests from the webview', async () => {
     const { fetchImpl } = upstream();
     const { gateway, port } = await startGateway({ upstreamFetch: fetchImpl });

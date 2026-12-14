@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isAllowedCoverOrigin,
+  isAllowedWebviewOrigin,
   isAllowedGatewayMethod,
   isValidGatewayHost,
   parseGatewayRoute,
@@ -39,9 +39,9 @@ describe('request policy helpers', () => {
   });
 
   it('only trusts vscode-webview origins for cover CORS', () => {
-    expect(isAllowedCoverOrigin('vscode-webview://abc')).toBe(true);
-    expect(isAllowedCoverOrigin('https://evil.com')).toBe(false);
-    expect(isAllowedCoverOrigin('vscode-webview://user:pass@abc')).toBe(false);
-    expect(isAllowedCoverOrigin(undefined)).toBe(false);
+    expect(isAllowedWebviewOrigin('vscode-webview://abc')).toBe(true);
+    expect(isAllowedWebviewOrigin('https://evil.com')).toBe(false);
+    expect(isAllowedWebviewOrigin('vscode-webview://user:pass@abc')).toBe(false);
+    expect(isAllowedWebviewOrigin(undefined)).toBe(false);
   });
 });

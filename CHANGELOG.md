@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.66
+
+- 进度条背景新增实时频谱（Canvas + AnalyserNode），颜色跟随主题强调色
+- 网关媒体响应支持受控 CORS 与 OPTIONS 预检，Web Audio 可分析回环音频
+- 音频元素启用 crossOrigin，首次交互时恢复 AudioContext
+
 ## 0.0.65
 
 - 播放按钮悬停填充主题强调色，并按亮度自动选择前景色

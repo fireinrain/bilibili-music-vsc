@@ -2,6 +2,7 @@ import { html } from 'htm/preact';
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
 import { onHostMessage, postToHost } from '../bridge/vscodeApi';
+import { attachAnalyser, resumeAudioContext } from '../store/audioGraph';
 import { parseHexColor, relativeLuminance } from '../../../shared/color';
 import { extractAccentFromImage } from '../store/accent';
 import { themeAccent } from '../store/colorThemes';
@@ -44,6 +45,7 @@ function setAccent(color: string | null): void {
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [needsGesture, setNeedsGesture] = useState(false);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const blobUrlRef = useRef<string | null>(null);
   const pauseReportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -210,7 +212,15 @@ export function App() {
     audio.currentTime = seek.positionSeconds;
   }, [state.seekRequest?.id, state.wasmBusy]);
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      setAnalyser(attachAnalyser(audio));
+    }
+  }, []);
+
   const send = (command: PlayerCommand): void => {
+    resumeAudioContext();
     postToHost({ type: 'command', command });
   };
 
@@ -331,6 +341,7 @@ export function App() {
     if (!audio) {
       return;
     }
+    resumeAudioContext();
     void audio
       .play()
       .then(() => setNeedsGesture(false))
@@ -365,7 +376,9 @@ export function App() {
       ${state.tab === 'popular'
         ? html`<${PopularView} popular=${state.popular} send=${send} />`
         : null}
-      ${state.tab === 'player' ? html`<${PlayerView} state=${state} send=${send} />` : null}
+      ${state.tab === 'player'
+        ? html`<${PlayerView} state=${state} send=${send} analyser=${analyser} />`
+        : null}
       ${state.tab === 'search'
         ? html`<${SearchView} search=${state.search} queue=${state.queue} send=${send} />`
         : null}
@@ -412,6 +425,7 @@ export function App() {
     <audio
       ref=${audioRef}
       preload="auto"
+      crossOrigin="anonymous"
       onTimeUpdate=${handleTimeUpdate}
       onEnded=${handleEnded}
       onPlay=${handlePlay}

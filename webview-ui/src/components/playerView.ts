@@ -7,6 +7,7 @@ import { LyricsPanel } from './lyricsPanel';
 import { PartSelector } from './partSelector';
 import { QueuePanel } from './queuePanel';
 import { SleepControl } from './sleepControl';
+import { Spectrum } from './spectrum';
 
 const STATUS_LABELS: Record<PlaybackStatus, string> = {
   idle: '空闲',
@@ -20,7 +21,11 @@ const STATUS_LABELS: Record<PlaybackStatus, string> = {
   error: '播放出错',
 };
 
-export function PlayerView(props: { state: WebviewState; send: (command: PlayerCommand) => void }) {
+export function PlayerView(props: {
+  state: WebviewState;
+  send: (command: PlayerCommand) => void;
+  analyser?: AnalyserNode | null;
+}) {
   const { queue, playback, lyrics, parts, sleepTimer, wasmBusy } = props.state;
   const [panel, setPanel] = useState<'lyrics' | 'queue'>('lyrics');
   const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
@@ -157,19 +162,24 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
       class="flex flex-none flex-col gap-1 border-t border-line bg-surface px-3.5 pb-2.5 pt-2 shadow-[0_-10px_24px_rgba(0,0,0,0.16)]"
     >
       <div class="flex flex-col gap-0.5">
-        <${Slider}
-          label="播放进度"
-          value=${displaySeconds}
-          min=${0}
-          max=${duration ?? 1}
-          step=${0.5}
-          disabled=${!canSeek}
-          onInput=${(value: number) => setScrubSeconds(value)}
-          onChange=${(value: number) => {
-            setScrubSeconds(value);
-            props.send({ type: 'seek', seconds: value });
-          }}
-        />
+        <div class="relative flex h-6 items-center">
+          <${Spectrum} analyser=${props.analyser ?? null} playing=${playing} />
+          <div class="relative flex-1">
+            <${Slider}
+              label="播放进度"
+              value=${displaySeconds}
+              min=${0}
+              max=${duration ?? 1}
+              step=${0.5}
+              disabled=${!canSeek}
+              onInput=${(value: number) => setScrubSeconds(value)}
+              onChange=${(value: number) => {
+                setScrubSeconds(value);
+                props.send({ type: 'seek', seconds: value });
+              }}
+            />
+          </div>
+        </div>
         <div class="flex justify-between text-[10px] text-muted tabular-nums">
           <span>${formatClock(playback.positionSeconds)}</span>
           <span>${duration === null ? '--:--' : formatClock(duration)}</span>

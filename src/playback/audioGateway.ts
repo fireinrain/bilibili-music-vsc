@@ -11,7 +11,7 @@ import { FfmpegTranscoder, type FfmpegSpawn } from './ffmpegTranscoder';
 import type { MediaCacheEntry, MediaCachePort, MediaCacheWriter } from './mediaCache';
 import { parseByteRange } from './rangeRequest';
 import {
-  isAllowedCoverOrigin,
+  isAllowedWebviewOrigin,
   isAllowedGatewayMethod,
   isValidGatewayHost,
   parseGatewayRoute,
@@ -211,6 +211,14 @@ export class AudioGateway {
         this.respond(response, 403);
         return;
       }
+      if (request.method === 'OPTIONS') {
+        this.applyCors(request, response);
+        response.statusCode = 204;
+        response.setHeader('Access-Control-Allow-Headers', 'Range');
+        response.setHeader('Access-Control-Max-Age', '600');
+        response.end();
+        return;
+      }
       if (!isAllowedGatewayMethod(request.method)) {
         response.setHeader('Allow', 'GET, HEAD');
         this.respond(response, 405);
@@ -227,8 +235,8 @@ export class AudioGateway {
         return;
       }
 
-      if (session.kind === 'cover') {
-        this.applyCoverCors(request, response);
+      if (session.kind === 'cover' || session.kind === 'media') {
+        this.applyCors(request, response);
       }
 
       const requestController = new AbortController();
@@ -614,12 +622,12 @@ export class AudioGateway {
     });
   }
 
-  private applyCoverCors(
+  private applyCors(
     request: http.IncomingMessage,
     response: http.ServerResponse,
   ): void {
     const origin = request.headers.origin;
-    if (isAllowedCoverOrigin(origin)) {
+    if (isAllowedWebviewOrigin(origin)) {
       response.setHeader('Access-Control-Allow-Origin', origin);
       response.setHeader('Vary', 'Origin');
       response.setHeader('Access-Control-Allow-Methods', 'GET, HEAD');
