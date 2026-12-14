@@ -76,18 +76,18 @@ export class PlayerStatusBar implements vscode.Disposable {
 
   private renderTrack(): void {
     if (!this.trackTitle) {
-      this.trackItem.text = '$(music) Bilibili Music';
+      this.trackItem.text = '$(play-circle) Bilibili Music';
       this.trackItem.tooltip = '打开/收起 Bilibili Music 侧边栏';
       return;
     }
 
     if (this.settings.showLyrics && this.lyricLine) {
-      this.trackItem.text = `$(music) ${truncateText(this.lyricLine, 24, '...')}`;
+      this.trackItem.text = `$(play-circle) ${truncateText(this.lyricLine, 24, '...')}`;
       this.trackItem.tooltip = `${this.trackTitle}\n${this.lyricLine}\n点击打开/收起侧边栏`;
       return;
     }
 
-    this.trackItem.text = `$(music) ${truncateText(this.trackTitle, 12, '...')}`;
+    this.trackItem.text = `$(play-circle) ${truncateText(this.trackTitle, 12, '...')}`;
     const author = this.trackAuthor ? `\n${this.trackAuthor}` : '';
     this.trackItem.tooltip = `${this.trackTitle}${author}\n点击打开/收起侧边栏`;
   }
