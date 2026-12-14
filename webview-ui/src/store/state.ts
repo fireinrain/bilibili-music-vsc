@@ -12,6 +12,7 @@ import type {
   ImportStateView,
   LibrarySyncStateView,
   PartsView,
+  SleepTimerView,
 } from '../../../shared/protocol';
 
 export type TabId = 'player' | 'search' | 'library' | 'settings';
@@ -42,6 +43,7 @@ export interface WebviewState {
   libraryFilter: string;
   importState: ImportStateView | null;
   librarySync: LibrarySyncStateView | null;
+  sleepTimer: SleepTimerView | null;
 }
 
 export const emptyQueue: QueueView = {
@@ -81,4 +83,5 @@ export const initialState: WebviewState = {
   libraryFilter: '',
   importState: null,
   librarySync: null,
+  sleepTimer: null,
 };

@@ -156,6 +156,20 @@ describe('webview reducer', () => {
       message: '新增 2 首',
     });
 
+    state = reducer(state, {
+      type: 'host/message',
+      message: {
+        type: 'sleepTimer/state',
+        state: { active: true, endsAt: 1234, action: 'pause' },
+      },
+    });
+    expect(state.sleepTimer).toEqual({ active: true, endsAt: 1234, action: 'pause' });
+    state = reducer(state, {
+      type: 'host/message',
+      message: { type: 'sleepTimer/state', state: { active: false } },
+    });
+    expect(state.sleepTimer).toBeNull();
+
     state = apply({ type: 'error', code: 'X', message: 'boom' });
     expect(state.error).toEqual({ code: 'X', message: 'boom' });
 

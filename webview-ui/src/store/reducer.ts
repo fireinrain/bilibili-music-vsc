@@ -97,6 +97,8 @@ function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): W
       return { ...state, importState: message.state.status === 'idle' ? null : message.state };
     case 'library/syncState':
       return { ...state, librarySync: message.state };
+    case 'sleepTimer/state':
+      return { ...state, sleepTimer: message.state.active ? message.state : null };
     case 'search/results': {
       const incoming = message.search;
       const current = state.search;

@@ -126,6 +126,12 @@ export interface LibrarySyncStateView {
   message?: string;
 }
 
+export interface SleepTimerView {
+  active: boolean;
+  endsAt?: number;
+  action?: 'pause' | 'stop';
+}
+
 export interface LibraryHistoryView {
   itemId: string;
   title: string;
@@ -227,6 +233,7 @@ export type PlayerCommand =
   | { type: 'auth/logout' }
   | { type: 'auth/setCookie' }
   | { type: 'sleepTimer'; minutes: number; action: 'pause' | 'stop' }
+  | { type: 'sleepTimer/cancel' }
   | { type: 'lyric/offset'; deltaMs: number }
   | { type: 'cache/refresh' }
   | { type: 'cache/clear' }
@@ -259,6 +266,7 @@ export type HostToWebviewMessage =
   | { type: 'library/detail'; detail: LibraryDetailView | null }
   | { type: 'import/state'; state: ImportStateView }
   | { type: 'library/syncState'; state: LibrarySyncStateView }
+  | { type: 'sleepTimer/state'; state: SleepTimerView }
   | { type: 'search/results'; search: SearchView }
   | { type: 'search/history'; history: string[] }
   | { type: 'auth/qr'; qr: AuthQrView }
@@ -346,6 +354,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'auth/logout': {},
   'auth/setCookie': {},
   sleepTimer: { minutes: 'number', action: 'action' },
+  'sleepTimer/cancel': {},
   'lyric/offset': { deltaMs: 'number' },
   'cache/refresh': {},
   'cache/clear': {},
@@ -480,6 +489,7 @@ const HOST_MESSAGE_TYPES = new Set([
   'library/detail',
   'import/state',
   'library/syncState',
+  'sleepTimer/state',
   'search/results',
   'search/history',
   'auth/qr',
@@ -603,6 +613,25 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
             ? { message: value.state.message }
             : {}),
         },
+      };
+    }
+    case 'sleepTimer/state': {
+      if (!isRecord(value.state) || typeof value.state.active !== 'boolean') {
+        return null;
+      }
+      if (!value.state.active) {
+        return { type: 'sleepTimer/state', state: { active: false } };
+      }
+      if (!isFiniteNumber(value.state.endsAt)) {
+        return null;
+      }
+      const action = value.state.action;
+      if (action !== 'pause' && action !== 'stop') {
+        return null;
+      }
+      return {
+        type: 'sleepTimer/state',
+        state: { active: true, endsAt: value.state.endsAt, action },
       };
     }
     case 'search/results':

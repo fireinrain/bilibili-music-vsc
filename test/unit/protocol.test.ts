@@ -112,6 +112,15 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'auth/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'auth/cancel' } });
     expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'sleepTimer/cancel' } }),
+    ).toEqual({ type: 'command', command: { type: 'sleepTimer/cancel' } });
+    expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'sleepTimer', minutes: 15, action: 'pause' },
+      }),
+    ).not.toBeNull();
+    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'part/next' } }),
     ).toEqual({ type: 'command', command: { type: 'part/next' } });
     expect(
@@ -247,6 +256,29 @@ describe('parseHostMessage', () => {
       }),
     ).toEqual({ type: 'cache/stats', stats: { sizeBytes: 1, limitBytes: 2, count: 3 } });
     expect(parseHostMessage({ type: 'cache/stats', stats: { sizeBytes: '1' } })).toBeNull();
+
+    expect(
+      parseHostMessage({
+        type: 'sleepTimer/state',
+        state: { active: true, endsAt: 1000, action: 'pause' },
+      }),
+    ).toEqual({
+      type: 'sleepTimer/state',
+      state: { active: true, endsAt: 1000, action: 'pause' },
+    });
+    expect(parseHostMessage({ type: 'sleepTimer/state', state: { active: false } })).toEqual({
+      type: 'sleepTimer/state',
+      state: { active: false },
+    });
+    expect(
+      parseHostMessage({ type: 'sleepTimer/state', state: { active: true, action: 'pause' } }),
+    ).toBeNull();
+    expect(
+      parseHostMessage({
+        type: 'sleepTimer/state',
+        state: { active: true, endsAt: 1, action: 'explode' },
+      }),
+    ).toBeNull();
 
     expect(
       parseHostMessage({

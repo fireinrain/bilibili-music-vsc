@@ -196,6 +196,10 @@ export function SearchView(props: {
 
     ${search?.error ? html`<${ErrorBanner} message=${search.error} />` : null}
 
+    ${search && (search.videos?.length ?? 0) + (search.users?.length ?? 0) > 0
+      ? html`<p class="m-0 text-[10.5px] text-muted">双击视频结果可直接播放</p>`
+      : null}
+
     ${!search || (!search.videos?.length && !search.users?.length)
       ? html`<${EmptyState}
           title=${search ? '没有结果' : '搜索 B 站内容'}
@@ -214,6 +218,15 @@ export function SearchView(props: {
               actionIcon=${queued ? 'check' : 'plus'}
               actionTitle=${queued ? '已在队列中' : '加入队列'}
               actionDisabled=${queued}
+              onDoubleClick=${() => {
+                setPending((previous) => new Set(previous).add(key));
+                props.send({
+                  type: 'addAndPlay',
+                  value: video.bvid
+                    ? `https://www.bilibili.com/video/${video.bvid}`
+                    : String(video.aid),
+                });
+              }}
               onAction=${() => {
                 setPending((previous) => new Set(previous).add(key));
                 props.send({

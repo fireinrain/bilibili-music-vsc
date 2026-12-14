@@ -155,6 +155,7 @@ export function TrackRow(props: {
   actionIcon?: IconName;
   actionDisabled?: boolean;
   onPlay?: () => void;
+  onDoubleClick?: () => void;
   onAction?: () => void;
   onRemove?: () => void;
   onMoveUp?: () => void;
@@ -162,6 +163,16 @@ export function TrackRow(props: {
 }) {
   return html`<div
     class=${`bm-track group flex items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-[var(--vscode-list-hoverBackground)] ${props.active ? 'is-active bg-active text-active-fg' : ''}`}
+    onDblClick=${(event: MouseEvent) => {
+      if (!props.onDoubleClick) {
+        return;
+      }
+      const target = event.target;
+      if (target instanceof Element && target.closest('button:not(.bm-track-main)')) {
+        return;
+      }
+      props.onDoubleClick();
+    }}
   >
     ${props.active || props.index !== undefined
       ? html`<span class="bm-track-index w-[18px] shrink-0 text-right text-[10.5px] opacity-55" aria-hidden="true">

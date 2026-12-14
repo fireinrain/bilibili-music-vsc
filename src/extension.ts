@@ -328,6 +328,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       player.stop();
     }
     post({ type: 'toast', message: '睡眠定时已触发', level: 'info' });
+    postSleepTimerState();
   });
   context.subscriptions.push({ dispose: () => sleepTimer.cancel() });
 
@@ -375,6 +376,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     post({
       type: 'library/update',
       library: toLibraryView(favorites.collections, repository.snapshot.history),
+    });
+  }
+
+  function postSleepTimerState(): void {
+    post({
+      type: 'sleepTimer/state',
+      state: sleepTimer.active
+        ? {
+            active: true,
+            endsAt: Date.now() + sleepTimer.remainingMs(),
+            action: sleepTimer.currentAction ?? 'pause',
+          }
+        : { active: false },
     });
   }
 
@@ -1036,6 +1050,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           message: `已设置 ${command.minutes} 分钟睡眠定时`,
           level: 'info',
         });
+        postSleepTimerState();
+        return;
+      case 'sleepTimer/cancel':
+        sleepTimer.cancel();
+        postSleepTimerState();
+        post({ type: 'toast', message: '已取消睡眠定时', level: 'info' });
         return;
       case 'lyric/offset': {
         const trackId = queue.view.currentItem?.id;
@@ -1117,6 +1137,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       sendSnapshot();
       post({ type: 'cache/stats', stats: cache.stats });
       postSettingsState();
+      postSleepTimerState();
       const restored = player.view.queue.currentItem;
       if (restored) {
         const cachedLyrics = lyricsService.get(restored.id);

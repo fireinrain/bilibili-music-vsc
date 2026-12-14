@@ -1,13 +1,17 @@
 import { html } from 'htm/preact';
+import { useState } from 'preact/hooks';
 import type {
   AccountView,
   AudioQualityView,
   AuthQrView,
   PlayerCommand,
   SettingsStateView,
+  SleepTimerView,
 } from '../../../shared/protocol';
 import { formatBytes } from '../../../shared/bytes';
+import { formatRemaining, useSleepTimerRemaining } from '../store/sleepTimer';
 import { AuthDialog } from './authDialog';
+import { Icon } from './icons';
 import { IconButton, TextButton } from './common';
 
 const QUALITY_OPTIONS: ReadonlyArray<{ value: AudioQualityView; label: string }> = [
@@ -56,14 +60,25 @@ function CheckboxRow(props: {
   </div>`;
 }
 
+function SleepTimerCountdown(props: { endsAt: number; onCancel: () => void }) {
+  const remaining = useSleepTimerRemaining(props.endsAt);
+  return html`<div class="flex items-center gap-1 text-[11px] text-muted">
+    <${Icon} name="sleep" size=${12} />
+    <span class="tabular-nums">${formatRemaining(remaining)}</span>
+    <${TextButton} label="取消" icon="close" onClick=${props.onCancel} />
+  </div>`;
+}
+
 export function SettingsView(props: {
   account: AccountView | null;
   auth: AuthQrView | null;
   cacheStats: { sizeBytes: number; limitBytes: number; count: number } | null;
   settingsInfo: SettingsStateView | null;
+  sleepTimer: SleepTimerView | null;
   send: (command: PlayerCommand) => void;
   onCloseAuth: () => void;
 }) {
+  const [customMinutes, setCustomMinutes] = useState('30');
   const loggedIn = props.account?.isLogin === true;
   return html`<section
     class="bm-settings flex flex-1 flex-col overflow-y-auto p-3.5 [scrollbar-gutter:stable_both-edges]"
@@ -187,16 +202,47 @@ export function SettingsView(props: {
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 py-1 text-xs">
-      <span>睡眠定时</span>
-      <div class="flex flex-wrap items-center justify-end gap-1">
-        ${[15, 30, 60].map(
-          (minutes) => html`<${TextButton}
-            label="${minutes} 分钟"
-            icon="sleep"
-            onClick=${() => props.send({ type: 'sleepTimer', minutes, action: 'pause' })}
-          />`,
-        )}
+    <div class="flex flex-col gap-1 py-1 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <span>睡眠定时</span>
+        ${props.sleepTimer?.active && props.sleepTimer.endsAt !== undefined
+          ? html`<${SleepTimerCountdown}
+              endsAt=${props.sleepTimer.endsAt}
+              onCancel=${() => props.send({ type: 'sleepTimer/cancel' })}
+            />`
+          : html`<div class="flex flex-wrap items-center justify-end gap-1">
+              ${[15, 30, 60].map(
+                (minutes) => html`<${TextButton}
+                  label="${minutes} 分钟"
+                  icon="sleep"
+                  onClick=${() =>
+                    props.send({ type: 'sleepTimer', minutes, action: 'pause' })}
+                />`,
+              )}
+            </div>`}
+      </div>
+      <div class="flex items-center justify-end gap-1">
+        <input
+          type="number"
+          min="1"
+          max="180"
+          step="1"
+          class="w-16 rounded border border-line bg-[var(--vscode-input-background)] px-1.5 py-0.5 text-xs text-[var(--vscode-input-foreground)] outline-none focus:border-[var(--vscode-focusBorder)]"
+          aria-label="自定义睡眠定时（分钟）"
+          value=${customMinutes}
+          onInput=${(event: Event) =>
+            setCustomMinutes((event.currentTarget as HTMLInputElement).value)}
+        />
+        <${TextButton}
+          label="设置"
+          icon="check"
+          onClick=${() => {
+            const minutes = Number(customMinutes);
+            if (Number.isFinite(minutes) && minutes > 0) {
+              props.send({ type: 'sleepTimer', minutes, action: 'pause' });
+            }
+          }}
+        />
       </div>
     </div>
 
