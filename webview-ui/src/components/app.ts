@@ -461,6 +461,11 @@ export function App() {
       ? html`<${Toast}
           message=${state.toast.message}
           level=${state.toast.level}
+          positionClass=${state.tab === 'player'
+            ? 'bottom-[104px]'
+            : track
+              ? 'bottom-[64px]'
+              : 'bottom-3'}
           onDismiss=${() => dispatch({ type: 'ui/dismissToast' })}
         />`
       : null}

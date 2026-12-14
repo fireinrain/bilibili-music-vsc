@@ -290,11 +290,12 @@ export function Toast(props: {
   message: string;
   level: 'info' | 'warn' | 'error';
   onDismiss: () => void;
+  positionClass?: string;
 }) {
   const border =
     props.level === 'error' ? 'border-danger' : props.level === 'warn' ? 'border-warn' : 'border-line';
   return html`<div
-    class=${`fixed inset-x-3 bottom-3 z-20 flex items-center justify-between gap-2 rounded-lg border bg-[var(--vscode-notifications-background,var(--vscode-editorWidget-background))] px-2.5 py-2 text-xs text-[var(--vscode-notifications-foreground,var(--vscode-foreground))] shadow-xl ${border}`}
+    class=${`fixed inset-x-3 z-20 flex items-center justify-between gap-2 rounded-lg border bg-[var(--vscode-notifications-background,var(--vscode-editorWidget-background))] px-2.5 py-2 text-xs text-[var(--vscode-notifications-foreground,var(--vscode-foreground))] shadow-xl ${props.positionClass ?? 'bottom-3'} ${border}`}
     role="status"
   >
     <span>${props.message}</span>
