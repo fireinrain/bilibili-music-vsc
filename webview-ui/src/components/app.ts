@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
 import { t, setLocale } from '../i18n';

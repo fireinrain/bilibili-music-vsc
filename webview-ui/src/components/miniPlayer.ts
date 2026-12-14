@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import type { PlaybackStatusView, PlayerCommand, TrackView } from '../../../shared/protocol';
 import { IconButton } from './common';
 import { Icon } from './icons';

@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useEffect, useState } from 'preact/hooks';
 import type { PlayerCommand, PopularView as PopularViewData } from '../../../shared/protocol';
 import { EmptyState, ErrorBanner, IconButton, SearchField, TrackRow } from './common';

@@ -66,6 +66,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   );
   const t = (text: string, params?: Record<string, string | number>): string =>
     translate(resolvedLocale, text, params);
+  const remoteUnsupported =
+    Boolean(vscode.env.remoteName) || vscode.env.uiKind === vscode.UIKind.Web;
   let mediaCache: DiskMediaCache | null = null;
   let statusBar: PlayerStatusBar | null = null;
   context.subscriptions.push(
@@ -165,6 +167,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const orchestrator = new PlaybackOrchestrator({
     resolveSource: (item, signal) => sourceResolver.resolve(item, settings.defaultQuality, signal),
     openSession: async (source) => {
+      if (remoteUnsupported) {
+        throw new PlayerError(
+          'GATEWAY_ERROR',
+          '远程 / 网页环境暂不支持音频播放，请在本机桌面版 VS Code 中使用。',
+        );
+      }
       const useWasm =
         source.requiresTranscode && !preferSystemTranscode && settings.preferWasmFfmpeg;
       const startSeconds = source.startSeconds ?? 0;
@@ -1763,13 +1771,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const viewProvider = new PlayerViewProvider(context.extensionUri, {
     onReady: async () => {
-      try {
-        if (!gateway.isRunning) {
-          await gateway.start();
+      if (remoteUnsupported) {
+        post({
+          type: 'error',
+          code: 'UNSUPPORTED',
+          message:
+            '远程 / 网页环境中无法访问本机音频网关，播放功能暂不可用。请在本机桌面版 VS Code 中使用。',
+        });
+      } else {
+        try {
+          if (!gateway.isRunning) {
+            await gateway.start();
+          }
+          coverProxy ??= new CoverProxy(gateway);
+        } catch (error) {
+          logger.error('cover proxy unavailable', error);
         }
-        coverProxy ??= new CoverProxy(gateway);
-      } catch (error) {
-        logger.error('cover proxy unavailable', error);
       }
       sendSnapshot();
       post({ type: 'cache/stats', stats: cache.stats });

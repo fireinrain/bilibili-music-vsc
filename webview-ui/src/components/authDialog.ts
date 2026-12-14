@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import type { AuthQrView } from '../../../shared/protocol';
 import { IconButton } from './common';
 

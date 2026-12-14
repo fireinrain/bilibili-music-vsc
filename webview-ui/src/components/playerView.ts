@@ -1,5 +1,6 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useEffect, useState } from 'preact/hooks';import type { PlayerCommand, PlaybackStatus } from '../../../shared/protocol';import { formatClock } from '../../../shared/time';
+import { t } from '../i18n';
 import type { WebviewState } from '../store/state';
 import { Icon } from './icons';
 import { EmptyState, IconButton, Slider } from './common';
@@ -105,7 +106,7 @@ export function PlayerView(props: {
                       : 'bg-raised text-muted'
                 }`}
               >
-                ${STATUS_LABELS[playback.status]}
+                ${t(STATUS_LABELS[playback.status])}
               </span>`}
           ${playback.errorMessage
             ? html`<span class="max-w-full break-words text-[11px] text-danger"

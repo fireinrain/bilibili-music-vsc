@@ -296,6 +296,11 @@ const CATALOG: Readonly<Record<string, Translation>> = {
   },
 
   无需刷新: { 'zh-TW': '無需重新整理', en: 'No refresh needed', ja: '更新は不要' },
+  '取消 B 站收藏': {
+    'zh-TW': '取消 B 站收藏',
+    en: 'Remove from Bilibili favorites',
+    ja: 'B 站のお気に入りから削除',
+  },
   '已加入队列：{title}': {
     'zh-TW': '已加入佇列：{title}',
     en: 'Added to queue: {title}',

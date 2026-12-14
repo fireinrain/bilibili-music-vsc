@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type {
   PlayerCommand,

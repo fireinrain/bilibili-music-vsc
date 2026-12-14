@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useState } from 'preact/hooks';
 import type { QueueView } from '../../../shared/protocol';
 import { computeDropIndex, type DropPosition } from '../store/queueDrag';

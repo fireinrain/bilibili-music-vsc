@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useEffect, useRef } from 'preact/hooks';
 
 /** Mirrored frequency bars drawn behind the progress bar. */

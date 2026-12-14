@@ -1,4 +1,4 @@
-import { html } from 'htm/preact';
+import { html } from '../i18nHtml';
 import { useState } from 'preact/hooks';
 import type { LibraryHistoryView, PlayerCommand } from '../../../shared/protocol';
 import { EmptyState, IconButton, SearchField, TrackRow } from './common';
