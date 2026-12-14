@@ -136,6 +136,8 @@ export interface SearchResultItem {
   playCountText: string;
   publishTimeText: string;
   tagText: string;
+  /** Unix seconds at which the item was added to a favorite folder. */
+  favoriteTime?: number;
 }
 
 export interface SearchUserItem {

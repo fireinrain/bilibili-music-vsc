@@ -193,4 +193,21 @@ describe('FavoritesService', () => {
       service.syncRemote(collection.id, 42, new FakeRemote(), { signal: controller.signal }),
     ).rejects.toMatchObject({ code: 'PLAYBACK_ABORTED' });
   });
+
+  it('matches favorites by bvid or aid regardless of the queue id', () => {
+    const { service } = setup();
+    const collection = service.create('F');
+    service.addItem(collection.id, makeItem({ id: 'bvid:BV1', aid: 7, bvid: 'BV1' }));
+
+    expect(service.isFavorite({ aid: 0, bvid: 'BV1' })).toBe(true);
+    expect(service.isFavorite({ aid: 7, bvid: '' })).toBe(true);
+    expect(service.isFavorite({ aid: 8, bvid: 'BV8' })).toBe(false);
+  });
+
+  it('uses the Bilibili favorite time as addedAt', () => {
+    expect(toPlayableItem({ ...remoteItem(7), favoriteTime: 1_700_000_000 }, 123).addedAt).toBe(
+      1_700_000_000_000,
+    );
+    expect(toPlayableItem(remoteItem(7), 123).addedAt).toBe(123);
+  });
 });

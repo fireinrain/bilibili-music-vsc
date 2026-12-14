@@ -409,6 +409,7 @@ export function mapFavoriteItems(data: unknown): FavoriteItemsResult {
     const countInfo = asRecord(item.cnt_info);
     const coverUrl = normalizeHttpUrl(readString(item, 'cover'));
     const duration = readInt(item, 'duration');
+    const favoriteTime = readInt(item, 'fav_time') ?? readInt(item, 'favtime');
     const result: SearchResultItem = {
       aid,
       bvid,
@@ -422,6 +423,9 @@ export function mapFavoriteItems(data: unknown): FavoriteItemsResult {
     };
     if (coverUrl) {
       result.coverUrl = coverUrl;
+    }
+    if (favoriteTime !== undefined && favoriteTime > 0) {
+      result.favoriteTime = favoriteTime;
     }
     items.push(result);
   }

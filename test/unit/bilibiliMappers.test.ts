@@ -5,6 +5,7 @@ import {
   mapSearchVideoResults,
   mapVideoMetadata,
   mapFavoriteResourceIds,
+  mapFavoriteItems,
   parseDurationText,
   requiresTranscode,
   selectAudioTrack,
@@ -186,8 +187,18 @@ describe('search mappers', () => {  it('strips keyword markup and normalizes cov
     expect(parseDurationText('--:--')).toBe(0);
   });
 
-  it('maps favorite resource ids', () => {
-    expect(
+  it('keeps the Bilibili favorite time', () => {
+    const mapped = mapFavoriteItems({
+      medias: [
+        { id: 1, bvid: 'BV1', title: 'T', duration: 60, fav_time: 1_700_000_000 },
+        { id: 2, bvid: 'BV2', title: 'T2', duration: 60 },
+      ],
+    });
+    expect(mapped.items[0]?.favoriteTime).toBe(1_700_000_000);
+    expect(mapped.items[1]?.favoriteTime).toBeUndefined();
+  });
+
+  it('maps favorite resource ids', () => {    expect(
       mapFavoriteResourceIds([
         170001,
         { id: 170002, bvid: 'BV2' },

@@ -45,6 +45,14 @@ export interface PlayableSummary {
   author: string;
   coverUrl?: string;
   durationText: string;
+  favoriteTime?: number;
+}
+
+function toEpochMs(value: number | undefined): number | undefined {
+  if (value === undefined || !Number.isFinite(value) || value <= 0) {
+    return undefined;
+  }
+  return value > 1e12 ? value : value * 1000;
 }
 
 export function toPlayableItem(item: PlayableSummary, addedAt: number): PlayableItem {
@@ -57,7 +65,7 @@ export function toPlayableItem(item: PlayableSummary, addedAt: number): Playable
     author: item.author,
     kind: 'music',
     canonicalUrl: `https://www.bilibili.com/video/${item.bvid || `av${item.aid}`}`,
-    addedAt,
+    addedAt: toEpochMs(item.favoriteTime) ?? addedAt,
   };
   if (item.coverUrl) {
     playable.coverUrl = item.coverUrl;
@@ -95,9 +103,13 @@ export class FavoritesService {
     return this.collections.find((collection) => collection.id === collectionId);
   }
 
-  isFavorite(itemId: string): boolean {
+  isFavorite(item: { aid: number; bvid: string }): boolean {
     return this.collections.some((collection) =>
-      collection.items.some((item) => item.id === itemId),
+      collection.items.some(
+        (entry) =>
+          (item.bvid !== '' && entry.bvid === item.bvid) ||
+          (item.aid > 0 && entry.aid === item.aid),
+      ),
     );
   }
 
@@ -247,7 +259,7 @@ export class FavoritesService {
 
     const next: FavoriteCollection = {
       ...collection,
-      items: [...merged.values()],
+      items: [...merged.values()].sort((a, b) => b.addedAt - a.addedAt),
       lastSyncedAt: timestamp,
       updatedAt: timestamp,
     };

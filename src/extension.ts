@@ -283,7 +283,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         type: 'playback/status',
         playback: toPlaybackStatusView(
           view,
-          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem) : false,
         ),
       });
       post({ type: 'queue/update', queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }) });
@@ -452,9 +452,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       detail: {
         collectionId: collection.id,
         name: collection.name,
-        items: collection.items.map((item) =>
-          toTrackView(item, { mapCoverUrl: mapCoverUrl }),
-        ),
+        items: [...collection.items]
+          .sort((a, b) => b.addedAt - a.addedAt)
+          .map((item) => toTrackView(item, { mapCoverUrl: mapCoverUrl })),
         isRemote: collection.remoteMediaId !== undefined,
       },
     });
@@ -530,7 +530,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }),
         playback: toPlaybackStatusView(
           view,
-          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem) : false,
         ),
         library: toLibraryView(favorites.collections, repository.snapshot.history),
         lyrics: null,
@@ -978,7 +978,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           type: 'playback/status',
           playback: toPlaybackStatusView(
             view,
-            view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+            view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem) : false,
           ),
         });
       })
