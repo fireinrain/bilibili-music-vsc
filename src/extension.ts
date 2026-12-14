@@ -259,6 +259,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.globalState.get<number>('bilibiliAudio.favoriteFolderId', 0) || null;
   let colorThemeOverride: ColorThemeId | null =
     context.globalState.get<ColorThemeId | null>('bilibiliAudio.colorThemeOverride', null);
+  let openCollectionId: string | null = null;
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -457,9 +458,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   function postCollectionDetail(collectionId: string): void {
     const collection = favorites.find(collectionId);
     if (!collection) {
+      openCollectionId = null;
       post({ type: 'library/detail', detail: null });
       return;
     }
+    openCollectionId = collectionId;
     post({
       type: 'library/detail',
       detail: {
@@ -798,6 +801,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         type: 'library/update',
         library: toLibraryView(favorites.collections, repository.snapshot.history),
       });
+      if (openCollectionId === collectionId) {
+        postCollectionDetail(collectionId);
+      }
     } catch (error) {
       post({
         type: 'library/syncState',
@@ -1068,9 +1074,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       mirror = favorites.create(target.title);
       favorites.linkRemote(mirror.id, target.mediaId);
     }
+    const mirrorId = mirror.id;
     void favorites
-      .syncRemote(mirror.id, mid, provider, { force: true })
+      .syncRemote(mirrorId, mid, provider, { force: true })
       .then(() => {
+        if (openCollectionId === mirrorId) {
+          postCollectionDetail(mirrorId);
+        }
         const view = player.view;
         post({
           type: 'playback/status',
@@ -1082,6 +1092,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       })
       .catch(() => {
         logger.warn('failed to refresh the default favorite folder');
+        post({ type: 'toast', message: '收藏夹同步失败，请稍后重试', level: 'warn' });
       });
   }
 
@@ -1269,6 +1280,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }
         await provider.deleteFavoriteFolder(collection.remoteMediaId, csrf);
         favorites.remove(collection.id);
+        openCollectionId = null;
         post({ type: 'library/detail', detail: null });
         post({ type: 'toast', message: '已删除 B 站收藏夹', level: 'info' });
         return;
@@ -1330,6 +1342,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         postCollectionDetail(command.collectionId);
         return;
       case 'library/close':
+        openCollectionId = null;
         post({ type: 'library/detail', detail: null });
         return;
       case 'library/removeItem':
