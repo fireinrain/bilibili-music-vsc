@@ -178,6 +178,22 @@ export function SettingsView(props: {
     />
 
     <div class="flex items-center justify-between gap-2 py-1 text-xs">
+      <span>收藏目标</span>
+      <div class="flex items-center gap-1">
+        <span class="text-[11px] text-muted">
+          ${props.settingsInfo?.favoriteFolderId
+            ? `#${props.settingsInfo.favoriteFolderId}`
+            : 'B 站默认收藏夹'}
+        </span>
+        <${TextButton}
+          label="选择"
+          icon="heart"
+          onClick=${() => props.send({ type: 'favorite/selectTarget' })}
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 py-1 text-xs">
       <span>FFmpeg</span>
       <div class="flex flex-wrap items-center justify-end gap-1">
         <span class="text-[11px] text-muted">

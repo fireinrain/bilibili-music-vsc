@@ -151,8 +151,8 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'history/remove', itemId: 't1' } }),
     ).toEqual({ type: 'command', command: { type: 'history/remove', itemId: 't1' } });
     expect(
-      parseWebviewMessage({ type: 'command', command: { type: 'popular/refresh' } }),
-    ).toEqual({ type: 'command', command: { type: 'popular/refresh' } });
+      parseWebviewMessage({ type: 'command', command: { type: 'favorite/selectTarget' } }),
+    ).toEqual({ type: 'command', command: { type: 'favorite/selectTarget' } });
     expect(
       parseWebviewMessage({ type: 'command', command: { type: 'toggleFavorite' } }),
     ).toEqual({ type: 'command', command: { type: 'toggleFavorite' } });
@@ -383,6 +383,7 @@ describe('parseHostMessage', () => {
           statusBarTrack: true,
           statusBarLyrics: false,
           preferWasmFfmpeg: true,
+          favoriteFolderId: 0,
           colorTheme: 'auto',
           ffmpeg: { available: true, source: 'path' },
         },
@@ -396,6 +397,7 @@ describe('parseHostMessage', () => {
         statusBarTrack: true,
         statusBarLyrics: false,
           preferWasmFfmpeg: true,
+          favoriteFolderId: 0,
         colorTheme: 'auto',
         ffmpeg: { available: true, source: 'path' },
       },

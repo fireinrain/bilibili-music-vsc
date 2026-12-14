@@ -29,6 +29,7 @@ export interface SettingsStateView {
   statusBarLyrics: boolean;
   colorTheme: ColorThemeId;
   preferWasmFfmpeg: boolean;
+  favoriteFolderId: number;
   ffmpeg: { available: boolean; source?: 'configured' | 'path' | 'managed' };
 }
 
@@ -255,6 +256,7 @@ export type PlayerCommand =
   | { type: 'library/addRemote' }
   | { type: 'toggleFavorite' }
   | { type: 'favoriteToBilibili' }
+  | { type: 'favorite/selectTarget' }
   | { type: 'importPlaylist' }
   | { type: 'import/cancel' }
   | { type: 'auth/startQr' }
@@ -391,6 +393,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'library/addRemote': {},
   toggleFavorite: {},
   favoriteToBilibili: {},
+  'favorite/selectTarget': {},
   importPlaylist: {},
   'import/cancel': {},
   'auth/startQr': {},
@@ -795,6 +798,9 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
       if (typeof value.settings.preferWasmFfmpeg !== 'boolean') {
         return null;
       }
+      if (!isFiniteNumber(value.settings.favoriteFolderId)) {
+        return null;
+      }
       const colorTheme = value.settings.colorTheme;
       if (
         typeof colorTheme !== 'string' ||
@@ -819,6 +825,7 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
           statusBarLyrics: value.settings.statusBarLyrics,
           colorTheme: colorTheme as ColorThemeId,
           preferWasmFfmpeg: value.settings.preferWasmFfmpeg,
+          favoriteFolderId: value.settings.favoriteFolderId,
           ffmpeg: {
             available: value.settings.ffmpeg.available === true,
             ...(source ? { source } : {}),

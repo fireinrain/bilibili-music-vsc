@@ -22,6 +22,7 @@ describe('readSettings', () => {
     expect(settings.statusBarLyrics).toBe(false);
     expect(settings.colorTheme).toBe('auto');
     expect(settings.preferWasmFfmpeg).toBe(true);
+    expect(settings.favoriteFolderId).toBe(0);
   });
 
   it('reads the WASM preference', () => {

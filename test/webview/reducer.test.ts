@@ -130,6 +130,7 @@ describe('webview reducer', () => {
         statusBarTrack: false,
         statusBarLyrics: true,
         preferWasmFfmpeg: true,
+        favoriteFolderId: 0,
         colorTheme: 'ocean',
         ffmpeg: { available: false },
       },
@@ -141,6 +142,7 @@ describe('webview reducer', () => {
       statusBarTrack: false,
       statusBarLyrics: true,
         preferWasmFfmpeg: true,
+        favoriteFolderId: 0,
       colorTheme: 'ocean',
       ffmpeg: { available: false },
     });

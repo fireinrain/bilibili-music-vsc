@@ -19,6 +19,7 @@ import { SETTINGS_SECTION, readSettings, type ExtensionSettings } from './config
 import { PlayerError } from './domain/errors';
 import { appendHistory, remoteOnlyCollections } from './domain/library';
 import type { PlayableItem, PlayHistoryEntry, VideoMetadata } from './domain/models';
+import type { FavoriteFolder } from './providers/mediaProvider';
 import { toggleRepeatMode, toggleShuffleMode } from './domain/models';import { buildCookieHeader } from './domain/session';
 import { AudioGateway } from './playback/audioGateway';
 import type { AudioSessionTranscode } from './playback/audioSession';
@@ -252,6 +253,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let retriedTrackId: string | null = null;
   let preferSystemTranscode = false;
   let lastResumeSaveAt = 0;
+  let favoriteFoldersCache: { at: number; folders: FavoriteFolder[] } | null = null;
+  let favoriteIdsCache: { folderId: number; at: number; ids: Set<string> } | null = null;
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -300,6 +303,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         currentTrackId = current.id;
         void loadLyrics(current);
         void postParts(current);
+        void refreshFavoriteBadge();
       }
     },
   });
@@ -436,6 +440,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         statusBarLyrics: current.statusBarLyrics,
         colorTheme: themeOverride ?? current.colorTheme,
         preferWasmFfmpeg: current.preferWasmFfmpeg,
+        favoriteFolderId: current.favoriteFolderId,
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -912,6 +917,82 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
+  async function resolveFavoriteTarget(): Promise<FavoriteFolder | null> {
+    const mid = session.state.account?.mid;
+    if (!mid) {
+      return null;
+    }
+    const now = Date.now();
+    if (!favoriteFoldersCache || now - favoriteFoldersCache.at > 5 * 60_000) {
+      favoriteFoldersCache = { at: now, folders: await provider.favoriteFolders(mid) };
+    }
+    const folders = favoriteFoldersCache.folders;
+    return (
+      (settings.favoriteFolderId > 0
+        ? folders.find((folder) => folder.mediaId === settings.favoriteFolderId)
+        : undefined) ??
+      folders.find((folder) => folder.isDefault) ??
+      folders[0] ??
+      null
+    );
+  }
+
+  async function favoriteIdsFor(folderId: number, force = false): Promise<Set<string>> {
+    const now = Date.now();
+    if (
+      !force &&
+      favoriteIdsCache?.folderId === folderId &&
+      now - favoriteIdsCache.at < 5 * 60_000
+    ) {
+      return favoriteIdsCache.ids;
+    }
+    const entries = await provider.favoriteResourceIds(folderId);
+    const ids = new Set<string>();
+    for (const entry of entries) {
+      if (entry.aid > 0) {
+        ids.add(`aid:${entry.aid}`);
+      }
+      if (entry.bvid) {
+        ids.add(`bvid:${entry.bvid}`);
+      }
+    }
+    favoriteIdsCache = { folderId, at: now, ids };
+    return ids;
+  }
+
+  function favoriteKeys(item: PlayableItem): string[] {
+    const keys: string[] = [];
+    if (item.aid > 0) {
+      keys.push(`aid:${item.aid}`);
+    }
+    if (item.bvid) {
+      keys.push(`bvid:${item.bvid}`);
+    }
+    return keys;
+  }
+
+  async function refreshFavoriteBadge(): Promise<void> {
+    const current = queue.view.currentItem;
+    if (!current) {
+      return;
+    }
+    let isFavorite = favorites.isFavorite(current);
+    try {
+      const target = await resolveFavoriteTarget();
+      if (target) {
+        const ids = await favoriteIdsFor(target.mediaId);
+        isFavorite = favoriteKeys(current).some((key) => ids.has(key));
+      }
+    } catch {
+      logger.warn('failed to refresh the favorite state');
+    }
+    const view = player.view;
+    post({
+      type: 'playback/status',
+      playback: toPlaybackStatusView(view, isFavorite),
+    });
+  }
+
   async function favoriteToDefault(): Promise<void> {
     const item = queue.view.currentItem;
     if (!item) {
@@ -934,33 +1015,35 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return;
     }
 
-    const folders = await provider.favoriteFolders(mid);
-    const target = folders.find((folder) => folder.isDefault) ?? folders[0];
+    const target = await resolveFavoriteTarget();
     if (!target) {
       post({ type: 'toast', message: '没有可用的 B 站收藏夹', level: 'warn' });
       return;
     }
 
-    let already: boolean;
-    try {
-      const ids = await provider.favoriteResourceIds(target.mediaId);
-      already = ids.some(
-        (entry) =>
-          entry.aid === item.aid || (item.bvid !== '' && entry.bvid === item.bvid),
-      );
-    } catch {
-      logger.warn('failed to read favorite ids; using the local mirror');
-      const mirror = favorites.collections.find(
-        (collection) => collection.remoteMediaId === target.mediaId,
-      );
-      already = mirror?.items.some((entry) => entry.aid === item.aid) ?? false;
-    }
+    const ids = await favoriteIdsFor(target.mediaId);
+    const keys = favoriteKeys(item);
+    const already = keys.some((key) => ids.has(key));
 
     await provider.dealFavoriteResource(target.mediaId, item.aid, !already, csrf);
+    for (const key of keys) {
+      if (already) {
+        ids.delete(key);
+      } else {
+        ids.add(key);
+      }
+    }
+    favoriteIdsCache = { folderId: target.mediaId, at: Date.now(), ids };
+
     post({
       type: 'toast',
       message: already ? `已从「${target.title}」取消收藏` : `已收藏到「${target.title}」`,
       level: 'info',
+    });
+    const currentView = player.view;
+    post({
+      type: 'playback/status',
+      playback: toPlaybackStatusView(currentView, !already),
     });
 
     let mirror = favorites.collections.find(
@@ -1238,6 +1321,38 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'toggleFavorite':
         await favoriteToDefault();
         return;
+      case 'favorite/selectTarget': {
+        await session.initialize();
+        const mid = session.state.account?.mid;
+        if (!mid) {
+          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          return;
+        }
+        favoriteFoldersCache = null;
+        const folders = await provider.favoriteFolders(mid);
+        favoriteFoldersCache = { at: Date.now(), folders };
+        const picked = await vscode.window.showQuickPick(
+          folders.map((folder) => ({
+            label: folder.title,
+            description: folder.isDefault
+              ? 'B 站默认收藏夹'
+              : `${folder.itemCount} 首`,
+            mediaId: folder.mediaId,
+          })),
+          { title: '选择收藏目标收藏夹' },
+        );
+        if (!picked) {
+          return;
+        }
+        await vscode.workspace
+          .getConfiguration(SETTINGS_SECTION)
+          .update('favoriteFolderId', picked.mediaId, vscode.ConfigurationTarget.Global);
+        favoriteIdsCache = null;
+        postSettingsState();
+        post({ type: 'toast', message: `收藏目标已设为「${picked.label}」`, level: 'info' });
+        void refreshFavoriteBadge();
+        return;
+      }
       case 'importPlaylist':
         await importPlaylist();
         return;

@@ -22,6 +22,7 @@ export interface ExtensionSettings {
   statusBarLyrics: boolean;
   colorTheme: ColorThemeId;
   preferWasmFfmpeg: boolean;
+  favoriteFolderId: number;
 }
 
 export interface ConfigReader {
@@ -60,6 +61,7 @@ export function readSettings(reader: ConfigReader): ExtensionSettings {
     statusBarLyrics: reader.get<boolean>('statusBar.showLyrics', false),
     colorTheme: readColorTheme(reader),
     preferWasmFfmpeg: reader.get<boolean>('preferWasmFfmpeg', true),
+    favoriteFolderId: Math.max(0, Math.round(reader.get<number>('favoriteFolderId', 0))),
   };
 }
 
