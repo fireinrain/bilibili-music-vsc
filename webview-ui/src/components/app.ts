@@ -14,6 +14,7 @@ import { ErrorBanner, Tabs, Toast } from './common';
 import { CommentsDialog } from './commentsDialog';
 import { Icon } from './icons';
 import { LibraryView } from './libraryView';
+import { MiniPlayer } from './miniPlayer';
 import { PlayerView } from './playerView';
 import { PopularView } from './popularView';
 import { RecentView } from './recentView';
@@ -412,6 +413,15 @@ export function App() {
           />`
         : null}
     </main>
+
+    ${state.tab !== 'player' && track
+      ? html`<${MiniPlayer}
+          track=${track}
+          playback=${state.playback}
+          onOpen=${() => dispatch({ type: 'ui/tab', tab: 'player' })}
+          send=${send}
+        />`
+      : null}
 
     ${needsGesture
       ? html`<button

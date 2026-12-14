@@ -2,7 +2,7 @@
   "name": "bilibili-music-vsc",
   "displayName": "Bilibili Music",
   "description": "Play Bilibili video audio tracks as music inside VS Code. Audio only, never video.",
-  "version": "0.0.76",
+  "version": "0.0.77",
   "publisher": "fireinrain",
   "license": "MIT",
   "private": true,

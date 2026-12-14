@@ -4,6 +4,7 @@ import { render } from 'preact';
 import { html } from 'htm/preact';
 import type { PlayerCommand, QueueView, SearchView as SearchViewData } from '../../shared/protocol';
 import { LibraryView } from '../../webview-ui/src/components/libraryView';
+import { MiniPlayer } from '../../webview-ui/src/components/miniPlayer';
 import { PlayerView } from '../../webview-ui/src/components/playerView';
 import { PopularView } from '../../webview-ui/src/components/popularView';
 import { QueuePanel } from '../../webview-ui/src/components/queuePanel';
@@ -567,6 +568,49 @@ describe('CommentsDialog', () => {
       ?.click();
 
     expect(commands).toEqual([{ type: 'comments/post', message: 'nice' }]);
+  });
+});
+
+describe('MiniPlayer', () => {
+  const track = {
+    id: 't1',
+    title: 'Song',
+    author: 'UP',
+    kind: 'music' as const,
+    coverUrl: 'https://i0.hdslb.com/a.jpg',
+  };
+  const playback = {
+    status: 'playing' as const,
+    positionSeconds: 10,
+    durationSeconds: 100,
+    volume: 0.7,
+    muted: false,
+    speed: 1,
+  };
+
+  it('opens the player and sends transport commands', () => {
+    const commands: PlayerCommand[] = [];
+    let opened = 0;
+    const root = mount(
+      html`<${MiniPlayer}
+        track=${track}
+        playback=${playback}
+        onOpen=${() => {
+          opened += 1;
+        }}
+        send=${(command: PlayerCommand) => commands.push(command)}
+      />`,
+    );
+
+    expect(root.textContent).toContain('Song');
+    expect(root.querySelector('progress')).not.toBeNull();
+
+    root.querySelector<HTMLButtonElement>('button[title="打开播放页"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="暂停"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="下一首"]')?.click();
+
+    expect(opened).toBe(1);
+    expect(commands).toEqual([{ type: 'toggle' }, { type: 'next' }]);
   });
 });
 
