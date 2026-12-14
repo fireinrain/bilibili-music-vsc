@@ -1,6 +1,7 @@
 import { html } from 'htm/preact';
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { PROTOCOL_VERSION, type PlayerCommand } from '../../../shared/protocol';
+import { t, setLocale } from '../i18n';
 import { onHostMessage, postToHost } from '../bridge/vscodeApi';
 import { attachAnalyser, resumeAudioContext } from '../store/audioGraph';
 import { parseHexColor, relativeLuminance } from '../../../shared/color';
@@ -46,6 +47,7 @@ function setAccent(color: string | null): void {
 
 export function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
+  setLocale(state.settingsInfo?.locale ?? 'zh-CN');
   const [needsGesture, setNeedsGesture] = useState(false);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -362,7 +364,7 @@ export function App() {
     </header>
 
     <${Tabs}
-      items=${TAB_ITEMS}
+      items=${TAB_ITEMS.map((item) => ({ id: item.id, label: t(item.label) }))}
       active=${state.tab}
       onChange=${(tab: TabId) => dispatch({ type: 'ui/tab', tab })}
     />

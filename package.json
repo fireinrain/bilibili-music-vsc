@@ -2,7 +2,7 @@
   "name": "bilibili-music-vsc",
   "displayName": "Bilibili Music",
   "description": "Play Bilibili video audio tracks as music inside VS Code. Audio only, never video.",
-  "version": "0.0.79",
+  "version": "0.0.80",
   "publisher": "fireinrain",
   "license": "MIT",
   "private": true,
@@ -337,6 +337,25 @@
           "default": 0,
           "minimum": 0,
           "description": "收藏按钮使用的 B 站收藏夹 ID。0 表示 B 站默认收藏夹。可通过「选择收藏目标」命令设置。"
+        },
+        "bilibiliAudio.locale": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "zh-CN",
+            "zh-TW",
+            "en",
+            "ja"
+          ],
+          "enumDescriptions": [
+            "跟随 VS Code 的显示语言。",
+            "简体中文。",
+            "繁體中文。",
+            "English.",
+            "日本語。"
+          ],
+          "default": "auto",
+          "description": "界面语言。"
         }
       }
     }

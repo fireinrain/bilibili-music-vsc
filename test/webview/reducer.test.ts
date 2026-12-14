@@ -129,6 +129,8 @@ describe('webview reducer', () => {
         statusBarLyrics: true,
         preferWasmFfmpeg: true,
         favoriteFolderId: 0,
+        locale: 'zh-CN',
+        localeSetting: 'auto',
         colorTheme: 'ocean',
         ffmpeg: { available: false },
       },
@@ -141,6 +143,8 @@ describe('webview reducer', () => {
       statusBarLyrics: true,
         preferWasmFfmpeg: true,
         favoriteFolderId: 0,
+        locale: 'zh-CN',
+        localeSetting: 'auto',
       colorTheme: 'ocean',
       ffmpeg: { available: false },
     });

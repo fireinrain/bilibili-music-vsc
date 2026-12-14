@@ -106,10 +106,13 @@ describe('parseWebviewMessage', () => {
       }),
     ).toEqual({ type: 'command', command: { type: 'settings/setTheme', value: 'sakura' } });
     expect(
-      parseWebviewMessage({
-        type: 'command',
-        command: { type: 'settings/setTheme', value: 'neon' },
-      }),
+      parseWebviewMessage({ type: 'command', command: { type: 'settings/setTheme', value: 'neon' } }),
+    ).toBeNull();
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'settings/setLocale', value: 'ja' } }),
+    ).toEqual({ type: 'command', command: { type: 'settings/setLocale', value: 'ja' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'settings/setLocale', value: 'de' } }),
     ).toBeNull();
     expect(
       parseWebviewMessage({
@@ -448,6 +451,8 @@ describe('parseHostMessage', () => {
           statusBarLyrics: false,
           preferWasmFfmpeg: true,
           favoriteFolderId: 0,
+          locale: 'zh-CN',
+          localeSetting: 'auto',
           colorTheme: 'auto',
           ffmpeg: { available: true, source: 'path' },
         },
@@ -462,6 +467,8 @@ describe('parseHostMessage', () => {
         statusBarLyrics: false,
           preferWasmFfmpeg: true,
           favoriteFolderId: 0,
+          locale: 'zh-CN',
+          localeSetting: 'auto',
         colorTheme: 'auto',
         ffmpeg: { available: true, source: 'path' },
       },

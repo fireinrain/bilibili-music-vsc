@@ -1,6 +1,7 @@
 import { basename } from 'node:path';
 import * as vscode from 'vscode';
 import type { HostToWebviewMessage, PlayerCommand, SearchView, ColorThemeId } from '../shared/protocol';
+import { resolveLocale, translate, type ResolvedLocale } from '../shared/i18n';
 import { activeLyricIndex, parseLrc } from '../shared/lyrics';
 import { BilibiliAudioSourceResolver } from './application/audioSourceResolver';
 import { FavoritesService, toPlayableItem } from './application/favoritesService';
@@ -56,12 +57,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let settings: ExtensionSettings = readSettings(
     vscode.workspace.getConfiguration(SETTINGS_SECTION),
   );
+  let resolvedLocale: ResolvedLocale = resolveLocale(settings.locale, vscode.env.language);
+  const t = (text: string, params?: Record<string, string | number>): string =>
+    translate(resolvedLocale, text, params);
   let mediaCache: DiskMediaCache | null = null;
   let statusBar: PlayerStatusBar | null = null;
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration(SETTINGS_SECTION)) {
         settings = readSettings(vscode.workspace.getConfiguration(SETTINGS_SECTION));
+        resolvedLocale = resolveLocale(settings.locale, vscode.env.language);
         void mediaCache?.setLimit(settings.cacheLimitMb * 1024 * 1024);
         statusBar?.applySettings({
           showTrack: settings.statusBarTrack,
@@ -457,7 +462,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   async function loadComments(): Promise<void> {
     const current = queue.view.currentItem;
     if (!current) {
-      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+      post({ type: 'toast', message: t('当前没有播放条目'), level: 'warn' });
       return;
     }
     if (!commentsState || commentsState.trackId !== current.id) {
@@ -608,6 +613,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         colorTheme: themeOverride ?? effectiveColorTheme(current.colorTheme),
         preferWasmFfmpeg: current.preferWasmFfmpeg,
         favoriteFolderId: effectiveFavoriteFolderId(),
+        locale: resolvedLocale,
+        localeSetting: current.locale,
         ffmpeg: ffmpeg ? { available: true, source: ffmpeg.source } : { available: false },
       },
     });
@@ -637,7 +644,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   async function favoriteToBilibili(): Promise<void> {
     const item = queue.view.currentItem;
     if (!item) {
-      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+      post({ type: 'toast', message: t('当前没有播放条目'), level: 'warn' });
       return;
     }
     if (item.aid <= 0) {
@@ -647,7 +654,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await session.initialize();
     const mid = session.state.account?.mid;
     if (!mid) {
-      post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+      post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
       return;
     }
     const csrf = session.csrfToken;
@@ -755,7 +762,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (!hadCurrent) {
       queue.play(0);
     }
-    post({ type: 'toast', message: `已加入队列：${item.title}`, level: 'info' });
+    post({ type: 'toast', message: t('已加入队列：{title}', { title: item.title }), level: 'info' });
     if (playNow) {
       await player.playTrack(0);
     }
@@ -944,7 +951,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   async function syncFavorites(collectionId: string): Promise<void> {
     const mid = session.state.account?.mid;
     if (!mid) {
-      post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+      post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
       return;
     }
     post({ type: 'library/syncState', state: { collectionId, status: 'syncing' } });
@@ -1175,7 +1182,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   async function favoriteToDefault(currentlyFavorite: boolean): Promise<void> {
     const item = queue.view.currentItem;
     if (!item) {
-      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+      post({ type: 'toast', message: t('当前没有播放条目'), level: 'warn' });
       return;
     }
     if (item.aid <= 0) {
@@ -1185,7 +1192,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await session.initialize();
     const mid = session.state.account?.mid;
     if (!mid) {
-      post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+      post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
       return;
     }
     const csrf = session.csrfToken;
@@ -1250,7 +1257,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       })
       .catch(() => {
         logger.warn('failed to refresh the default favorite folder');
-        post({ type: 'toast', message: '收藏夹同步失败，请稍后重试', level: 'warn' });
+        post({ type: 'toast', message: t('收藏夹同步失败，请稍后重试'), level: 'warn' });
       });
   }
 
@@ -1397,7 +1404,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await session.initialize();
         const csrf = session.csrfToken;
         if (!csrf) {
-          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
           return;
         }
         const title = await vscode.window.showInputBox({
@@ -1447,7 +1454,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await session.initialize();
         const mid = session.state.account?.mid;
         if (!mid) {
-          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
           return;
         }
         const folders = await provider.favoriteFolders(mid);
@@ -1514,7 +1521,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await session.initialize();
         const mid = session.state.account?.mid;
         if (!mid) {
-          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
           return;
         }
         favoriteFoldersCache = null;
@@ -1554,12 +1561,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'comments/post': {
         const current = queue.view.currentItem;
         if (!current) {
-          post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+          post({ type: 'toast', message: t('当前没有播放条目'), level: 'warn' });
           return;
         }
         const csrf = session.csrfToken;
         if (!csrf) {
-          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          post({ type: 'toast', message: t('请先登录 B 站账号'), level: 'warn' });
           return;
         }
         post({ type: 'comments/postState', state: { sending: true } });
@@ -1710,6 +1717,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await vscode.workspace
           .getConfiguration(SETTINGS_SECTION)
           .update('preferWasmFfmpeg', command.value, vscode.ConfigurationTarget.Global);
+        postSettingsState();
+        return;
+      case 'settings/setLocale':
+        await vscode.workspace
+          .getConfiguration(SETTINGS_SECTION)
+          .update('locale', command.value, vscode.ConfigurationTarget.Global);
+        resolvedLocale = resolveLocale(command.value, vscode.env.language);
         postSettingsState();
         return;
       case 'openSettings':

@@ -1,6 +1,7 @@
 import type { AudioQualityPreference, QueueMode } from '../domain/models';
 import { clamp } from '../storage/validation';
 import { COLOR_THEME_IDS, type ColorThemeId } from '../../shared/protocol';
+import { LOCALE_IDS, type LocaleId } from '../../shared/i18n';
 
 export const SETTINGS_SECTION = 'bilibiliAudio';
 
@@ -23,6 +24,7 @@ export interface ExtensionSettings {
   colorTheme: ColorThemeId;
   preferWasmFfmpeg: boolean;
   favoriteFolderId: number;
+  locale: LocaleId;
 }
 
 export interface ConfigReader {
@@ -62,7 +64,18 @@ export function readSettings(reader: ConfigReader): ExtensionSettings {
     colorTheme: readColorTheme(reader),
     preferWasmFfmpeg: reader.get<boolean>('preferWasmFfmpeg', true),
     favoriteFolderId: Math.max(0, Math.round(reader.get<number>('favoriteFolderId', 0))),
+    locale: readLocale(reader),
   };
+}
+
+function readLocale(reader: ConfigReader): LocaleId {
+  const value = reader.get<string>('locale', 'auto');
+  for (const id of LOCALE_IDS) {
+    if (id === value) {
+      return id;
+    }
+  }
+  return 'auto';
 }
 
 function readColorTheme(reader: ConfigReader): ColorThemeId {

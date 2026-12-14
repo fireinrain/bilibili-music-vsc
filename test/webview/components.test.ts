@@ -293,6 +293,8 @@ describe('SettingsView', () => {
           statusBarLyrics: false,
           preferWasmFfmpeg: true,
           favoriteFolderId: 0,
+          locale: 'zh-CN',
+          localeSetting: 'auto',
           colorTheme: 'auto',
           ffmpeg: { available: false },
         }}
@@ -317,6 +319,12 @@ describe('SettingsView', () => {
     root.querySelector<HTMLButtonElement>('button[title="樱花"]')?.click();
     root.querySelector<HTMLInputElement>('input[aria-label="优先使用 FFmpeg WASM"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="选择"]')?.click();
+    const locale = root.querySelector<HTMLSelectElement>('select[aria-label="界面语言"]');
+    expect(locale).not.toBeNull();
+    if (locale) {
+      locale.value = 'ja';
+      locale.dispatchEvent(new Event('change', { bubbles: true }));
+    }
 
     expect(commands).toEqual([
       { type: 'settings/setQuality', value: 'k192' },
@@ -329,6 +337,7 @@ describe('SettingsView', () => {
       { type: 'settings/setTheme', value: 'sakura' },
       { type: 'settings/setWasmFfmpeg', value: false },
       { type: 'favorite/selectTarget' },
+      { type: 'settings/setLocale', value: 'ja' },
     ]);
   });
 

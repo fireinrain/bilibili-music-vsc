@@ -7,6 +7,8 @@ import type {
   SettingsStateView,
 } from '../../../shared/protocol';
 import { formatBytes } from '../../../shared/bytes';
+import { LOCALE_IDS, LOCALE_LABELS } from '../../../shared/i18n';
+import { t } from '../i18n';
 import { COLOR_THEMES } from '../store/colorThemes';
 import { AuthDialog } from './authDialog';
 import { IconButton, TextButton } from './common';
@@ -78,7 +80,7 @@ export function SettingsView(props: {
   return html`<section
     class="bm-settings flex flex-1 flex-col overflow-y-auto p-3.5 [scrollbar-gutter:stable_both-edges]"
   >
-    <${SectionTitle}>账号<//>
+    <${SectionTitle}>${t('账号')}<//>
     <div class="flex items-center gap-2 rounded-md p-1.5">
       ${props.account?.faceUrl
         ? html`<img class="h-8 w-8 shrink-0 rounded-full object-cover" src=${props.account.faceUrl} alt="" />`
@@ -86,23 +88,23 @@ export function SettingsView(props: {
       <div class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="truncate text-[12.5px]">${loggedIn ? (props.account?.uname ?? '已登录') : '未登录'}</span>
         <span class="truncate text-[10.5px] text-muted">
-          ${loggedIn ? 'Bilibili 账号' : '登录后可搜索、同步收藏夹'}
+          ${loggedIn ? 'Bilibili 账号' : t('登录后可搜索、同步收藏夹')}
         </span>
       </div>
       ${loggedIn
         ? html`<${TextButton}
-            label="退出登录"
+            label=${t('退出登录')}
             icon="logout"
             onClick=${() => props.send({ type: 'auth/logout' })}
           />`
         : html`<div class="flex flex-wrap items-center gap-1">
             <${TextButton}
-              label="二维码登录"
+              label=${t('二维码登录')}
               icon="qr"
               onClick=${() => props.send({ type: 'auth/startQr' })}
             />
             <${TextButton}
-              label="粘贴 Cookie"
+              label=${t('粘贴 Cookie')}
               onClick=${() => props.send({ type: 'auth/setCookie' })}
             />
           </div>`}
@@ -110,12 +112,12 @@ export function SettingsView(props: {
 
     ${props.auth ? html`<${AuthDialog} auth=${props.auth} onClose=${props.onCloseAuth} />` : null}
 
-    <${SectionTitle}>播放<//>
+    <${SectionTitle}>${t('播放')}<//>
     <label class="flex items-center justify-between gap-2 py-1 text-xs">
-      <span>默认音质</span>
+      <span>${t('默认音质')}</span>
       <select
         class="rounded-md border border-line bg-[var(--vscode-dropdown-background)] px-1.5 py-1 text-xs text-[var(--vscode-dropdown-foreground)]"
-        aria-label="默认音质"
+        aria-label=${t('默认音质')}
         value=${props.settingsInfo?.quality ?? 'auto'}
         onChange=${(event: Event) =>
           props.send({
@@ -124,13 +126,13 @@ export function SettingsView(props: {
           })}
       >
         ${QUALITY_OPTIONS.map(
-          (option) => html`<option value=${option.value}>${option.label}</option>`,
+          (option) => html`<option value=${option.value}>${t(option.label)}</option>`,
         )}
       </select>
     </label>
 
     <${CheckboxRow}
-      label="封面取色"
+      label=${t('封面取色')}
       checked=${props.settingsInfo?.accentFromCover ?? true}
       onChange=${(value: boolean) => props.send({ type: 'settings/setAccent', value })}
     />
@@ -141,7 +143,7 @@ export function SettingsView(props: {
           const active = (props.settingsInfo?.colorTheme ?? 'auto') === theme.id;
           return html`<button
             type="button"
-            title=${theme.label}
+            title=${t(theme.label)}
             aria-pressed=${active}
             class=${`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${active ? 'border-accent text-accent' : 'border-line text-muted hover:bg-hover'}`}
             onClick=${() => props.send({ type: 'settings/setTheme', value: theme.id })}
@@ -149,44 +151,44 @@ export function SettingsView(props: {
             <span
               class=${`h-2.5 w-2.5 rounded-full ${THEME_DOT[theme.id] ?? ''}`}
             ></span>
-            ${theme.label}
+            ${t(theme.label)}
           </button>`;
         })}
       </div>
     </div>
     <${CheckboxRow}
-      label="状态栏播放控制"
+      label=${t('状态栏播放控制')}
       checked=${props.settingsInfo?.statusBarControls ?? true}
       onChange=${(value: boolean) =>
         props.send({ type: 'settings/setStatusBarControls', value })}
     />
     <${CheckboxRow}
-      label="状态栏曲目信息"
+      label=${t('状态栏曲目信息')}
       checked=${props.settingsInfo?.statusBarTrack ?? true}
       onChange=${(value: boolean) => props.send({ type: 'settings/setStatusBarTrack', value })}
     />
     <${CheckboxRow}
-      label="状态栏歌词"
+      label=${t('状态栏歌词')}
       checked=${props.settingsInfo?.statusBarLyrics ?? false}
       onChange=${(value: boolean) => props.send({ type: 'settings/setStatusBarLyrics', value })}
     />
 
     <${CheckboxRow}
-      label="优先使用 FFmpeg WASM"
+      label=${t('优先使用 FFmpeg WASM')}
       checked=${props.settingsInfo?.preferWasmFfmpeg ?? true}
       onChange=${(value: boolean) => props.send({ type: 'settings/setWasmFfmpeg', value })}
     />
 
     <div class="flex items-center justify-between gap-2 py-1 text-xs">
-      <span>收藏目标</span>
+      <span>${t('默认收藏夹目标')}</span>
       <div class="flex items-center gap-1">
         <span class="text-[11px] text-muted">
           ${props.settingsInfo?.favoriteFolderId
             ? `#${props.settingsInfo.favoriteFolderId}`
-            : 'B 站默认收藏夹'}
+            : t('B 站默认收藏夹')}
         </span>
         <${TextButton}
-          label="选择"
+          label=${t('选择')}
           icon="heart"
           onClick=${() => props.send({ type: 'favorite/selectTarget' })}
         />
@@ -194,14 +196,14 @@ export function SettingsView(props: {
     </div>
 
     <div class="flex items-center justify-between gap-2 py-1 text-xs">
-      <span>FFmpeg</span>
+      <span>${t('FFmpeg 二进制')}</span>
       <div class="flex flex-wrap items-center justify-end gap-1">
         <span class="text-[11px] text-muted">
           ${props.settingsInfo
             ? props.settingsInfo.ffmpeg.available
-              ? `可用 · ${FFMPEG_SOURCE_LABELS[props.settingsInfo.ffmpeg.source ?? 'path'] ?? '未知'}`
-              : '未找到，部分音轨无法播放'
-            : '点击刷新'}
+              ? `${t('可用')} · ${FFMPEG_SOURCE_LABELS[props.settingsInfo.ffmpeg.source ?? 'path'] ?? '未知'}`
+              : t('未找到，部分音轨无法播放')
+            : t('点击刷新')}
         </span>
         <${IconButton}
           icon="refresh"
@@ -210,7 +212,7 @@ export function SettingsView(props: {
         />
         ${props.settingsInfo && !props.settingsInfo.ffmpeg.available
           ? html`<${TextButton}
-              label="配置"
+              label=${t('配置')}
               icon="settings"
               onClick=${() => props.send({ type: 'openSettings' })}
             />`
@@ -219,12 +221,12 @@ export function SettingsView(props: {
     </div>
 
     <div class="flex items-center justify-between gap-2 py-1 text-xs">
-      <span>音频缓存</span>
+      <span>${t('音频缓存')}</span>
       <div class="flex flex-wrap items-center justify-end gap-1">
         <span class="text-[11px] text-muted">
           ${props.cacheStats
             ? `${formatBytes(props.cacheStats.sizeBytes)} / ${formatBytes(props.cacheStats.limitBytes)} · ${props.cacheStats.count} 个文件`
-            : '点击刷新'}
+            : t('点击刷新')}
         </span>
         <${IconButton}
           icon="refresh"
@@ -232,22 +234,42 @@ export function SettingsView(props: {
           onClick=${() => props.send({ type: 'cache/refresh' })}
         />
         <${TextButton}
-          label="清理"
+          label=${t('清理')}
           icon="trash"
           onClick=${() => props.send({ type: 'cache/clear' })}
         />
       </div>
     </div>
 
-    <${SectionTitle}>更多<//>
+    <${SectionTitle}>${t('更多')}<//>
+    <label class="flex items-center justify-between gap-2 py-1 text-xs">
+      <span>${t('界面语言')}</span>
+      <select
+        class="rounded-md border border-line bg-[var(--vscode-dropdown-background)] px-1.5 py-1 text-xs text-[var(--vscode-dropdown-foreground)]"
+        aria-label=${t('界面语言')}
+        value=${props.settingsInfo?.localeSetting ?? 'auto'}
+        onChange=${(event: Event) =>
+          props.send({
+            type: 'settings/setLocale',
+            value: (event.currentTarget as HTMLSelectElement)
+              .value as (typeof LOCALE_IDS)[number],
+          })}
+      >
+        ${LOCALE_IDS.map(
+          (id) => html`<option value=${id}>
+            ${id === 'auto' ? t('自动') : LOCALE_LABELS[id]}
+          </option>`,
+        )}
+      </select>
+    </label>
     <div class="flex flex-wrap gap-1">
       <${TextButton}
-        label="导入歌单"
+        label=${t('导入歌单')}
         icon="plus"
         onClick=${() => props.send({ type: 'importPlaylist' })}
       />
       <${TextButton}
-        label="VS Code 设置"
+        label=${t('VS Code 设置')}
         icon="settings"
         onClick=${() => props.send({ type: 'openSettings' })}
       />

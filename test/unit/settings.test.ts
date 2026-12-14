@@ -34,6 +34,12 @@ describe('readSettings', () => {
     expect(readSettings(reader({ colorTheme: 'neon' })).colorTheme).toBe('auto');
   });
 
+  it('reads the interface locale', () => {
+    expect(readSettings(reader()).locale).toBe('auto');
+    expect(readSettings(reader({ locale: 'ja' })).locale).toBe('ja');
+    expect(readSettings(reader({ locale: 'de' })).locale).toBe('auto');
+  });
+
   it('reads status bar visibility', () => {
     const settings = readSettings(
       reader({

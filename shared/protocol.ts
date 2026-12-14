@@ -3,6 +3,7 @@
  * This module is bundled into both sides, so it must stay free of
  * `vscode`, Node and DOM dependencies.
  */
+import { LOCALE_IDS, type LocaleId, type ResolvedLocale } from './i18n';
 
 export const PROTOCOL_VERSION = 1 as const;
 
@@ -30,6 +31,8 @@ export interface SettingsStateView {
   colorTheme: ColorThemeId;
   preferWasmFfmpeg: boolean;
   favoriteFolderId: number;
+  locale: ResolvedLocale;
+  localeSetting: LocaleId;
   ffmpeg: { available: boolean; source?: 'configured' | 'path' | 'managed' };
 }
 
@@ -314,6 +317,7 @@ export type PlayerCommand =
   | { type: 'settings/setStatusBarLyrics'; value: boolean }
   | { type: 'settings/setTheme'; value: ColorThemeId }
   | { type: 'settings/setWasmFfmpeg'; value: boolean }
+  | { type: 'settings/setLocale'; value: LocaleId }
   | { type: 'settings/refresh' }
   | { type: 'openSettings' };
 
@@ -419,7 +423,8 @@ type FieldKind =
   | 'resultType'
   | 'quality'
   | 'boolean'
-  | 'theme';
+  | 'theme'
+  | 'locale';
 
 const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>>>> = {
   play: { index: 'optionalIndex' },
@@ -485,6 +490,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'settings/setStatusBarLyrics': { value: 'boolean' },
   'settings/setTheme': { value: 'theme' },
   'settings/setWasmFfmpeg': { value: 'boolean' },
+  'settings/setLocale': { value: 'locale' },
   'settings/refresh': {},
   openSettings: {},
 };
@@ -519,6 +525,10 @@ function parseField(raw: unknown, kind: FieldKind): unknown {
       return typeof raw === 'boolean' ? raw : INVALID;
     case 'theme':
       return typeof raw === 'string' && (COLOR_THEME_IDS as readonly string[]).includes(raw)
+        ? raw
+        : INVALID;
+    case 'locale':
+      return typeof raw === 'string' && (LOCALE_IDS as readonly string[]).includes(raw)
         ? raw
         : INVALID;
     default:
@@ -876,6 +886,17 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
       if (!isFiniteNumber(value.settings.favoriteFolderId)) {
         return null;
       }
+      const locale = value.settings.locale;
+      if (locale !== 'zh-CN' && locale !== 'zh-TW' && locale !== 'en' && locale !== 'ja') {
+        return null;
+      }
+      const localeSetting = value.settings.localeSetting;
+      if (
+        typeof localeSetting !== 'string' ||
+        !(LOCALE_IDS as readonly string[]).includes(localeSetting)
+      ) {
+        return null;
+      }
       const colorTheme = value.settings.colorTheme;
       if (
         typeof colorTheme !== 'string' ||
@@ -901,6 +922,8 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
           colorTheme: colorTheme as ColorThemeId,
           preferWasmFfmpeg: value.settings.preferWasmFfmpeg,
           favoriteFolderId: value.settings.favoriteFolderId,
+          locale,
+          localeSetting: localeSetting as LocaleId,
           ffmpeg: {
             available: value.settings.ffmpeg.available === true,
             ...(source ? { source } : {}),
