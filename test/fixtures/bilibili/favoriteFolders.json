@@ -1,0 +1,7 @@
+{
+  "count": 2,
+  "list": [
+    { "id": 1001, "title": "默认收藏夹", "media_count": 12, "attr": 0 },
+    { "id": 1002, "title": "Lo-fi", "media_count": 3, "attr": 1 }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "out",
+    "rootDir": ".",
+    "sourceMap": true,
+    "declaration": false
+  },
+  "include": ["src/**/*.ts", "test/extension/**/*.ts"],
+  "exclude": ["node_modules", "dist", "out", "test/unit", "webview-ui", "test/webview"]
+}

@@ -1,0 +1,284 @@
+import type {
+  AudioQualityPreference,
+  AudioTrackDescriptor,
+  MediaInput,
+  SearchResultItem,
+  SearchUserItem,
+  SubtitleTrack,
+  VideoMetadata,
+  VideoPage,
+} from '../../domain/models';
+import type { MediaProvider, FavoriteFolder, SearchPage } from '../mediaProvider';
+import type { BilibiliJsonClient, BilibiliRequestOptions } from './bilibiliHttpClient';
+import { DEFAULT_USER_AGENT, type FetchLike } from './bilibiliHttpClient';
+import {
+  mapAudioTracks,
+  mapFavoriteFolders,
+  mapFavoriteItems,
+  mapRankingResults,
+  mapSearchUserResults,
+  mapSearchVideoResults,
+  mapVideoMetadata,
+  selectAudioTrack,
+} from './bilibiliMappers';
+import { asArray, asRecord, readInt, readString } from './bilibiliSchemas';
+import { expandBilibiliShortLink } from './bilibiliShortLink';
+import { mapSubtitleBody, mapSubtitleTracks } from './bilibiliSubtitles';
+import { parseBilibiliInput } from './bilibiliUrlParser';
+import { isHostAllowed } from '../../utils/urlPolicy';
+import { PlayerError } from '../../domain/errors';
+
+export interface BilibiliProviderHttp extends BilibiliJsonClient {
+  postForm?(
+    path: string,
+    form: Readonly<Record<string, string>>,
+    options?: BilibiliRequestOptions,
+  ): Promise<Record<string, unknown>>;
+}
+
+export interface BilibiliProviderOptions {
+  http: BilibiliProviderHttp;
+  shortLinkFetch?: FetchLike;
+  subtitleFetch?: FetchLike;
+}
+
+export class BilibiliProvider implements MediaProvider {
+  readonly id = 'bilibili';
+  private readonly http: BilibiliProviderHttp;
+  private readonly shortLinkFetch: FetchLike | undefined;
+  private readonly subtitleFetch: FetchLike;
+
+  constructor(options: BilibiliProviderOptions) {
+    this.http = options.http;
+    this.shortLinkFetch = options.shortLinkFetch;
+    this.subtitleFetch = options.subtitleFetch ?? fetch;
+  }
+
+  async resolveVideo(input: MediaInput, signal?: AbortSignal): Promise<VideoMetadata> {
+    let resolved = input;
+    if (input.kind === 'url') {
+      const expanded = await expandBilibiliShortLink(input.value, this.shortLinkFetch, signal);
+      resolved = parseBilibiliInput(expanded);
+    }
+
+    const query =
+      resolved.kind === 'bvid'
+        ? { bvid: resolved.value }
+        : { aid: resolved.value };
+    const json = await this.http.getJson('/x/web-interface/view', { query, signal });
+    return mapVideoMetadata(json.data, resolved);
+  }
+
+  async resolveAudioTracks(
+    video: VideoMetadata,
+    page: VideoPage,
+    preference: AudioQualityPreference,
+    signal?: AbortSignal,
+  ): Promise<AudioTrackDescriptor[]> {
+    const json = await this.http.getJson('/x/player/wbi/playurl', {
+      query: {
+        ...(video.bvid ? { bvid: video.bvid } : { avid: String(video.aid) }),
+        cid: page.cid,
+        fnval: 4048,
+        fnver: 0,
+        qn: 80,
+        fourk: 1,
+      },
+      requiresWbi: true,
+      signal,
+    });
+    const tracks = mapAudioTracks(json.data);
+    const selected = selectAudioTrack(tracks, preference);
+    return [selected, ...tracks.filter((track) => track.id !== selected.id)];
+  }
+
+  async searchVideos(
+    query: string,
+    page: number,
+    signal?: AbortSignal,
+  ): Promise<SearchPage<SearchResultItem>> {
+    const json = await this.http.getJson('/x/web-interface/wbi/search/type', {
+      query: { search_type: 'video', keyword: query, page },
+      requiresWbi: true,
+      signal,
+    });
+    const data = asRecord(json.data);
+    return {
+      items: mapSearchVideoResults(data),
+      page: (data && readInt(data, 'page')) ?? page,
+      hasMore: hasMore(data),
+    };
+  }
+
+  async searchUsers(
+    query: string,
+    page: number,
+    signal?: AbortSignal,
+  ): Promise<SearchPage<SearchUserItem>> {
+    const json = await this.http.getJson('/x/web-interface/wbi/search/type', {
+      query: { search_type: 'up', keyword: query, page, user_type: 0 },
+      requiresWbi: true,
+      signal,
+    });
+    const data = asRecord(json.data);
+    return {
+      items: mapSearchUserResults(data),
+      page: (data && readInt(data, 'page')) ?? page,
+      hasMore: hasMore(data),
+    };
+  }
+
+  async suggest(term: string, signal?: AbortSignal): Promise<string[]> {
+    const trimmed = term.trim();
+    if (!trimmed) {
+      return [];
+    }
+    const json = await this.http.getJson('/main/suggest', {
+      baseUrl: 'https://s.search.bilibili.com',
+      query: { term: trimmed },
+      anonymous: true,
+      signal,
+    });
+    const result = asRecord(json.result);
+    const tags = result ? asArray(result.tag) : [];
+    const seen = new Set<string>();
+    const values: string[] = [];
+    for (const raw of tags) {
+      const tag = asRecord(raw);
+      const value = tag ? readString(tag, 'value') : undefined;
+      if (!value || seen.has(value)) {
+        continue;
+      }
+      seen.add(value);
+      values.push(value);
+      if (values.length >= 10) {
+        break;
+      }
+    }
+    return values;
+  }
+
+  async musicRanking(signal?: AbortSignal): Promise<SearchResultItem[]> {
+    const json = await this.http.getJson('/x/web-interface/ranking/v2', {
+      query: { rid: 3, type: 'all' },
+      signal,
+    });
+    return mapRankingResults(json.data);
+  }
+
+  async favoriteFolders(userMid: number, signal?: AbortSignal): Promise<FavoriteFolder[]> {
+    const json = await this.http.getJson('/x/v3/fav/folder/created/list-all', {
+      query: { up_mid: userMid },
+      signal,
+    });
+    return mapFavoriteFolders(json.data);
+  }
+
+  async favoriteItems(
+    mediaId: number,
+    page: number,
+    signal?: AbortSignal,
+  ): Promise<SearchPage<SearchResultItem>> {
+    const json = await this.http.getJson('/x/v3/fav/resource/list', {
+      query: { media_id: mediaId, pn: page, ps: 20, platform: 'web' },
+      signal,
+    });
+    const mapped = mapFavoriteItems(json.data);
+    return { items: mapped.items, page, hasMore: mapped.hasMore };
+  }
+
+  async dealFavoriteResource(
+    mediaId: number,
+    aid: number,
+    add: boolean,
+    csrfToken: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (mediaId <= 0 || aid <= 0 || !csrfToken) {
+      throw new PlayerError('INVALID_INPUT', '收藏参数无效。');
+    }
+    if (!this.http.postForm) {
+      throw new PlayerError('API_NOT_ALLOWED', '当前客户端不支持收藏操作。');
+    }
+    const postForm = this.http.postForm.bind(this.http);
+    const form: Record<string, string> = {
+      rid: String(aid),
+      type: '2',
+      csrf: csrfToken,
+      platform: 'web',
+      ...(add ? { add_media_ids: String(mediaId) } : { del_media_ids: String(mediaId) }),
+    };
+    await postForm('/x/v3/fav/resource/deal', form, { signal });
+  }
+
+  async resolveSubtitles(
+    video: VideoMetadata,
+    page: VideoPage,
+    signal?: AbortSignal,
+  ): Promise<SubtitleTrack[]> {
+    const json = await this.http.getJson('/x/player/wbi/v2', {
+      query: {
+        ...(video.bvid ? { bvid: video.bvid } : { avid: String(video.aid) }),
+        cid: page.cid,
+      },
+      requiresWbi: true,
+      signal,
+    });
+    return mapSubtitleTracks(json.data);
+  }
+
+  async fetchSubtitleLines(track: SubtitleTrack, signal?: AbortSignal): Promise<string[]> {
+    const url = parseSubtitleUrl(track.url);
+    const response = await this.subtitleFetch(url.toString(), {
+      method: 'GET',
+      headers: {
+        'User-Agent': DEFAULT_USER_AGENT,
+        Referer: 'https://www.bilibili.com/',
+      },
+      signal,
+    });
+    if (!response.ok) {
+      throw new PlayerError('NETWORK_ERROR', '字幕下载失败。');
+    }
+    const text = await response.text();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      throw new PlayerError('NETWORK_ERROR', '字幕格式错误。', { cause: error });
+    }
+    return mapSubtitleBody(parsed);
+  }
+}
+
+function parseSubtitleUrl(raw: string): URL {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new PlayerError('INVALID_INPUT', '字幕地址无效。');
+  }
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    !isHostAllowed(url.hostname, ['hdslb.com', 'bilibili.com'])
+  ) {
+    throw new PlayerError('UNSUPPORTED_URL', '字幕地址不在允许的域名内。');
+  }
+  return url;
+}
+
+function hasMore(data: Record<string, unknown> | null): boolean {
+  if (!data) {
+    return false;
+  }
+  const current = readInt(data, 'page') ?? 1;
+  const total = readInt(data, 'numPages') ?? readInt(data, 'numResults');
+  if (total !== undefined) {
+    return current < total;
+  }
+  const pageSize = readInt(data, 'pagesize') ?? 20;
+  const results = data.result;
+  return Array.isArray(results) && results.length >= pageSize;
+}

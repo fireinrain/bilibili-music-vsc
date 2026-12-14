@@ -1,0 +1,16 @@
+{
+  "list": [
+    {
+      "aid": 170001,
+      "bvid": "BV1xx411c7mD",
+      "tid": 193,
+      "title": "周杰伦 - 稻香",
+      "pic": "//i0.hdslb.com/bfs/archive/cover.jpg",
+      "owner": { "name": "音乐UP" },
+      "stat": { "view": 987654 },
+      "duration": 223,
+      "pubdate": 1700000000,
+      "tname": "MV"
+    }
+  ]
+}

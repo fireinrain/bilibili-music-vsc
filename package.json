@@ -1,0 +1,357 @@
+{
+  "name": "bilibili-music-vsc",
+  "displayName": "Bilibili Music",
+  "description": "Play Bilibili video audio tracks as music inside VS Code. Audio only, never video.",
+  "version": "0.0.29",
+  "publisher": "bilibili-music",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onView:bilibiliAudio.playerView",
+    "onCommand:bilibiliAudio.openPlayer",
+    "onCommand:bilibiliAudio.togglePlayer",
+    "onCommand:bilibiliAudio.addByUrl",
+    "onCommand:bilibiliAudio.addAndPlay",
+    "onCommand:bilibiliAudio.playPause",
+    "onCommand:bilibiliAudio.play",
+    "onCommand:bilibiliAudio.pause",
+    "onCommand:bilibiliAudio.next",
+    "onCommand:bilibiliAudio.previous",
+    "onCommand:bilibiliAudio.clearQueue",
+    "onCommand:bilibiliAudio.setCookie",
+    "onCommand:bilibiliAudio.testCookie",
+    "onCommand:bilibiliAudio.clearCookie",
+    "onCommand:bilibiliAudio.loginQr",
+    "onCommand:bilibiliAudio.logout",
+    "onCommand:bilibiliAudio.search",
+    "onCommand:bilibiliAudio.syncFavorites",
+    "onCommand:bilibiliAudio.importPlaylist",
+    "onCommand:bilibiliAudio.toggleFavorite",
+    "onCommand:bilibiliAudio.favoriteToBilibili",
+    "onCommand:bilibiliAudio.setSleepTimer",
+    "onCommand:bilibiliAudio.openSettings",
+    "onCommand:bilibiliAudio.diagnostics"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "bilibiliAudio.openPlayer",
+        "title": "打开播放器",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.togglePlayer",
+        "title": "打开/收起播放器侧边栏",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.addByUrl",
+        "title": "添加链接 / BV 号",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.addAndPlay",
+        "title": "添加并播放",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.playPause",
+        "title": "播放 / 暂停",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.play",
+        "title": "播放",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.pause",
+        "title": "暂停",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.next",
+        "title": "下一首",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.previous",
+        "title": "上一首",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.clearQueue",
+        "title": "清空队列",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.setCookie",
+        "title": "设置 Bilibili Cookie",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.testCookie",
+        "title": "测试登录状态",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.clearCookie",
+        "title": "清除 Bilibili Cookie",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.loginQr",
+        "title": "二维码登录",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.logout",
+        "title": "退出登录",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.search",
+        "title": "搜索 B 站",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.syncFavorites",
+        "title": "同步 B 站收藏夹",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.importPlaylist",
+        "title": "导入歌单",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.toggleFavorite",
+        "title": "收藏 / 取消收藏当前歌曲",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.favoriteToBilibili",
+        "title": "收藏到 B 站收藏夹",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.setSleepTimer",
+        "title": "设置睡眠定时",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.openSettings",
+        "title": "打开设置",
+        "category": "Bilibili Music"
+      },
+      {
+        "command": "bilibiliAudio.diagnostics",
+        "title": "显示诊断信息",
+        "category": "Bilibili Music"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "bilibiliAudio",
+          "title": "Bilibili Music",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "bilibiliAudio": [
+        {
+          "type": "webview",
+          "id": "bilibiliAudio.playerView",
+          "name": "播放器"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "bilibiliAudio.playPause",
+        "key": "ctrl+alt+space",
+        "mac": "cmd+alt+space",
+        "when": "bilibiliAudio.playerActive"
+      },
+      {
+        "command": "bilibiliAudio.next",
+        "key": "ctrl+alt+]",
+        "mac": "cmd+alt+]",
+        "when": "bilibiliAudio.playerActive"
+      },
+      {
+        "command": "bilibiliAudio.previous",
+        "key": "ctrl+alt+[",
+        "mac": "cmd+alt+[",
+        "when": "bilibiliAudio.playerActive"
+      }
+    ],
+    "configuration": {
+      "title": "Bilibili Music",
+      "properties": {
+        "bilibiliAudio.ffmpegPath": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "FFmpeg 可执行文件路径。留空时搜索系统 `PATH`。"
+        },
+        "bilibiliAudio.defaultQuality": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "hires",
+            "k192",
+            "k132"
+          ],
+          "enumDescriptions": [
+            "优先当前可用的最高码率。",
+            "优先 Hi-Res / FLAC，未命中回退最高码率。",
+            "优先 192K，未命中回退最高码率。",
+            "优先 132K，未命中回退最高码率。"
+          ],
+          "default": "auto",
+          "description": "音质偏好。只影响当前账号可访问的音轨。"
+        },
+        "bilibiliAudio.volume": {
+          "type": "number",
+          "default": 0.7,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "初始音量（0–1）。"
+        },
+        "bilibiliAudio.repeatMode": {
+          "type": "string",
+          "enum": [
+            "sequence",
+            "singleRepeat",
+            "shuffle"
+          ],
+          "enumDescriptions": [
+            "顺序播放（列表循环）。",
+            "单曲循环。",
+            "随机播放。"
+          ],
+          "default": "sequence",
+          "description": "队列播放模式。"
+        },
+        "bilibiliAudio.keepPlayingWhenHidden": {
+          "type": "boolean",
+          "default": true,
+          "description": "播放器面板隐藏时继续播放。"
+        },
+        "bilibiliAudio.autoPlayAfterAdd": {
+          "type": "boolean",
+          "default": false,
+          "description": "添加歌曲后自动播放。"
+        },
+        "bilibiliAudio.maxHistoryItems": {
+          "type": "number",
+          "default": 200,
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "保留的播放历史条数上限。"
+        },
+        "bilibiliAudio.requestTimeoutMs": {
+          "type": "number",
+          "default": 15000,
+          "minimum": 1000,
+          "maximum": 60000,
+          "description": "B 站接口请求超时（毫秒）。"
+        },
+        "bilibiliAudio.enableExperimentalBilibiliApi": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "启用实验性 B 站 Web 接口（搜索、收藏夹等）。请先确认当前接口使用政策允许。"
+        },
+        "bilibiliAudio.accentFromCover": {
+          "type": "boolean",
+          "default": true,
+          "description": "从封面提取强调色；关闭时使用 VS Code 主题色。"
+        },
+        "bilibiliAudio.cacheLimitMb": {
+          "type": "number",
+          "default": 512,
+          "minimum": 64,
+          "maximum": 4096,
+          "description": "音频与封面缓存上限（MB）。"
+        },
+        "bilibiliAudio.lyricOffsetMs": {
+          "type": "number",
+          "default": 0,
+          "minimum": -30000,
+          "maximum": 30000,
+          "description": "歌词时间偏移（毫秒）。"
+        },
+        "bilibiliAudio.statusBar.showControls": {
+          "type": "boolean",
+          "default": true,
+          "description": "在状态栏显示上一首、播放/暂停、下一首按钮。"
+        },
+        "bilibiliAudio.statusBar.showTrack": {
+          "type": "boolean",
+          "default": true,
+          "description": "在状态栏显示当前播放曲目。"
+        },
+        "bilibiliAudio.statusBar.showLyrics": {
+          "type": "boolean",
+          "default": false,
+          "description": "在状态栏显示当前歌词行。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "pnpm build",
+    "build": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "compile:test": "tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.webview.json && tsc -p tsconfig.webview-test.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:extension": "pnpm build && pnpm compile:test && node out/test/extension/runTest.js",
+    "package": "pnpm build && vsce package --no-dependencies --allow-missing-repository"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "htm": "^3.1.1",
+    "preact": "^11.3.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/vscode": "^1.85.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "glob": "^15.0.3",
+    "jsdom": "^31.3.0",
+    "mocha": "^12.0.3",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

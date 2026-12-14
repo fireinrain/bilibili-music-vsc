@@ -1,0 +1,27 @@
+export const COMMANDS = {
+  openPlayer: 'bilibiliAudio.openPlayer',
+  togglePlayer: 'bilibiliAudio.togglePlayer',
+  addByUrl: 'bilibiliAudio.addByUrl',
+  addAndPlay: 'bilibiliAudio.addAndPlay',
+  playPause: 'bilibiliAudio.playPause',
+  play: 'bilibiliAudio.play',
+  pause: 'bilibiliAudio.pause',
+  next: 'bilibiliAudio.next',
+  previous: 'bilibiliAudio.previous',
+  clearQueue: 'bilibiliAudio.clearQueue',
+  setCookie: 'bilibiliAudio.setCookie',
+  testCookie: 'bilibiliAudio.testCookie',
+  clearCookie: 'bilibiliAudio.clearCookie',
+  loginQr: 'bilibiliAudio.loginQr',
+  logout: 'bilibiliAudio.logout',
+  search: 'bilibiliAudio.search',
+  syncFavorites: 'bilibiliAudio.syncFavorites',
+  importPlaylist: 'bilibiliAudio.importPlaylist',
+  toggleFavorite: 'bilibiliAudio.toggleFavorite',
+  favoriteToBilibili: 'bilibiliAudio.favoriteToBilibili',
+  setSleepTimer: 'bilibiliAudio.setSleepTimer',
+  openSettings: 'bilibiliAudio.openSettings',
+  diagnostics: 'bilibiliAudio.diagnostics',
+} as const;
+
+export type CommandId = (typeof COMMANDS)[keyof typeof COMMANDS];

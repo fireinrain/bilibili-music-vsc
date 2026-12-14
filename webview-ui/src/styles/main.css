@@ -1,0 +1,75 @@
+@import 'tailwindcss';
+
+@source '../**/*.ts';
+
+@theme inline {
+  --font-sans: var(--vscode-font-family);
+  --font-mono: var(--vscode-editor-font-family, monospace);
+
+  --color-surface: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  --color-raised: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
+  --color-fg: var(--vscode-foreground);
+  --color-muted: var(--vscode-descriptionForeground, rgba(180, 180, 180, 0.75));
+  --color-line: var(--vscode-panel-border, rgba(128, 128, 128, 0.22));
+  --color-accent: var(--bm-accent, var(--vscode-focusBorder, #3794ff));
+  --color-hover: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.14));
+  --color-active: var(--vscode-list-activeSelectionBackground);
+  --color-active-fg: var(--vscode-list-activeSelectionForeground);
+  --color-btn: var(--vscode-button-background);
+  --color-btn-fg: var(--vscode-button-foreground);
+  --color-btn-hover: var(--vscode-button-hoverBackground);
+  --color-danger: var(--vscode-errorForeground, #f48771);
+  --color-warn: var(--vscode-editorWarning-foreground, #cca700);
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --bm-accent: var(--vscode-focusBorder, #3794ff);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-surface font-sans text-fg;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  audio {
+    display: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--vscode-scrollbarSlider-background, rgba(128, 128, 128, 0.35));
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--vscode-scrollbarSlider-hoverBackground, rgba(128, 128, 128, 0.5));
+  }
+}
