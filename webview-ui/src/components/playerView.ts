@@ -165,22 +165,28 @@ export function PlayerView(props: {
         <div class="relative h-8 w-full">
           <${Spectrum} analyser=${props.analyser ?? null} playing=${playing} />
         </div>
-        <${Slider}
-          label="播放进度"
-          value=${displaySeconds}
-          min=${0}
-          max=${duration ?? 1}
-          step=${0.5}
-          disabled=${!canSeek}
-          onInput=${(value: number) => setScrubSeconds(value)}
-          onChange=${(value: number) => {
-            setScrubSeconds(value);
-            props.send({ type: 'seek', seconds: value });
-          }}
-        />
-        <div class="flex justify-between text-[10px] text-muted tabular-nums">
-          <span>${formatClock(playback.positionSeconds)}</span>
-          <span>${duration === null ? '--:--' : formatClock(duration)}</span>
+        <div class="flex items-center gap-2">
+          <span class="w-9 shrink-0 text-right text-[10px] text-muted tabular-nums"
+            >${formatClock(playback.positionSeconds)}</span
+          >
+          <div class="flex-1">
+            <${Slider}
+              label="播放进度"
+              value=${displaySeconds}
+              min=${0}
+              max=${duration ?? 1}
+              step=${0.5}
+              disabled=${!canSeek}
+              onInput=${(value: number) => setScrubSeconds(value)}
+              onChange=${(value: number) => {
+                setScrubSeconds(value);
+                props.send({ type: 'seek', seconds: value });
+              }}
+            />
+          </div>
+          <span class="w-9 shrink-0 text-[10px] text-muted tabular-nums"
+            >${duration === null ? '--:--' : formatClock(duration)}</span
+          >
         </div>
         ${playback.canSeek === false
           ? html`<p class="m-0 text-[11px] text-muted">该音轨正在转码，暂不支持拖动进度。</p>`

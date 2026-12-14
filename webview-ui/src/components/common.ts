@@ -1,4 +1,5 @@
 import { html } from 'htm/preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { Icon, type IconName } from './icons';
 
 export function IconButton(props: {
@@ -106,9 +107,24 @@ export function Slider(props: {
   const min = props.min ?? 0;
   const max = Math.max(props.max ?? 1, min);
   const value = Math.min(Math.max(props.value, min), max);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+    const ratio = max > min ? (value - min) / (max - min) : 0;
+    input.style.setProperty(
+      '--bm-fill',
+      `${Math.round(Math.min(1, Math.max(0, ratio)) * 1000) / 10}%`,
+    );
+  }, [value, min, max]);
+
   return html`<label class="flex min-w-[60px] flex-1" title=${props.label}>
     <span class="sr-only">${props.label}</span>
     <input
+      ref=${inputRef}
       type="range"
       class="w-full cursor-pointer accent-accent disabled:cursor-default disabled:opacity-50"
       min=${min}

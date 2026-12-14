@@ -78,14 +78,38 @@
 
 @layer components {
   .bm-progress input[type='range'] {
-    accent-color: var(--bm-accent);
-    height: 12px;
-    filter: drop-shadow(0 0 1.5px var(--bm-accent));
+    -webkit-appearance: none;
+    appearance: none;
+    height: 10px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .bm-progress input[type='range']:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .bm-progress input[type='range']::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--bm-accent) var(--bm-fill, 0%),
+      var(--vscode-panel-border, rgba(128, 128, 128, 0.35)) var(--bm-fill, 0%)
+    );
   }
 
   .bm-progress input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 8px;
+    margin-top: -2.5px;
+    border-radius: 50%;
+    background: var(--bm-accent);
     box-shadow:
-      0 0 0 2px var(--vscode-sideBar-background, var(--vscode-editor-background)),
-      0 0 4px var(--bm-accent);
+      0 0 0 1.5px var(--vscode-sideBar-background, var(--vscode-editor-background)),
+      0 0 3px var(--bm-accent);
   }
 }
