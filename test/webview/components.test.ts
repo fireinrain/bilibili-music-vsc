@@ -5,6 +5,7 @@ import { html } from 'htm/preact';
 import type { PlayerCommand, QueueView, SearchView as SearchViewData } from '../../shared/protocol';
 import { LibraryView } from '../../webview-ui/src/components/libraryView';
 import { PlayerView } from '../../webview-ui/src/components/playerView';
+import { PopularView } from '../../webview-ui/src/components/popularView';
 import { QueuePanel } from '../../webview-ui/src/components/queuePanel';
 import { RecentView } from '../../webview-ui/src/components/recentView';
 import { SearchView } from '../../webview-ui/src/components/searchView';
@@ -373,6 +374,47 @@ describe('QueuePanel', () => {
   });
 });
 
+describe('PopularView', () => {
+  const popular = {
+    items: [
+      { aid: 1, bvid: 'BV1', title: 'First song', author: 'UP', durationText: '1:00' },
+      { aid: 2, bvid: 'BV2', title: 'Second song', author: 'Other', durationText: '2:00' },
+    ],
+  };
+
+  it('renders the ranking and refreshes', () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${PopularView} popular=${popular} send=${(command: PlayerCommand) => commands.push(command)} />`,
+    );
+    expect(root.textContent).toContain('First song');
+    expect(root.textContent).toContain('Second song');
+
+    root.querySelector<HTMLButtonElement>('button[aria-label="刷新热门"]')?.click();
+    expect(commands).toEqual([{ type: 'popular/refresh' }]);
+  });
+
+  it('requests data when empty', async () => {
+    const commands: PlayerCommand[] = [];
+    mount(
+      html`<${PopularView} popular=${null} send=${(command: PlayerCommand) => commands.push(command)} />`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(commands).toEqual([{ type: 'popular/refresh' }]);
+  });
+
+  it('plays a ranking item', () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${PopularView} popular=${popular} send=${(command: PlayerCommand) => commands.push(command)} />`,
+    );
+    root.querySelector<HTMLButtonElement>('button[title="First song"]')?.click();
+    expect(commands).toEqual([
+      { type: 'addAndPlay', value: 'https://www.bilibili.com/video/BV1' },
+    ]);
+  });
+});
+
 describe('RecentView', () => {
   it('replays a recent track with its page', () => {
     const commands: PlayerCommand[] = [];
@@ -395,8 +437,26 @@ describe('RecentView', () => {
     ]);
   });
 
-  it('filters recent plays', () => {
+  it('removes one entry or clears all', () => {
+    const commands: PlayerCommand[] = [];
     const root = mount(
+      html`<${RecentView}
+        history=${[
+          { itemId: 't1', title: 'A', author: 'U', playedAt: 1 },
+          { itemId: 't2', title: 'B', author: 'U', playedAt: 2 },
+        ]}
+        send=${(command: PlayerCommand) => commands.push(command)}
+      />`,
+    );
+    root.querySelector<HTMLButtonElement>('button[aria-label="删除记录"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="清空最近播放"]')?.click();
+    expect(commands).toEqual([
+      { type: 'history/remove', itemId: 't1' },
+      { type: 'history/clear' },
+    ]);
+  });
+
+  it('filters recent plays', () => {    const root = mount(
       html`<${RecentView}
         history=${[
           { itemId: 't1', title: 'Alpha', author: 'UP', playedAt: Date.now() },

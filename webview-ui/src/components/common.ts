@@ -165,6 +165,7 @@ export function TrackRow(props: {
   onDoubleClick?: () => void;
   onAction?: () => void;
   onRemove?: () => void;
+  removeTitle?: string;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
 }) {
@@ -237,7 +238,11 @@ export function TrackRow(props: {
           />`
         : null}
       ${props.onRemove
-        ? html`<${IconButton} icon="trash" title="从队列移除" onClick=${props.onRemove} />`
+        ? html`<${IconButton}
+            icon="trash"
+            title=${props.removeTitle ?? '从队列移除'}
+            onClick=${props.onRemove}
+          />`
         : null}
     </span>
   </div>`;

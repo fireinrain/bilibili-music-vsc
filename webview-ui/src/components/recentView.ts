@@ -1,7 +1,7 @@
 import { html } from 'htm/preact';
 import { useState } from 'preact/hooks';
 import type { LibraryHistoryView, PlayerCommand } from '../../../shared/protocol';
-import { EmptyState, SearchField, TrackRow } from './common';
+import { EmptyState, IconButton, SearchField, TrackRow } from './common';
 
 function recentUrl(entry: LibraryHistoryView): string {
   if (entry.bvid) {
@@ -76,6 +76,13 @@ export function RecentView(props: {
       <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">
         最近播放 <span class="font-normal">${props.history.length}</span>
       </h2>
+      ${props.history.length > 0
+        ? html`<${IconButton}
+            icon="trash"
+            title="清空最近播放"
+            onClick=${() => props.send({ type: 'history/clear' })}
+          />`
+        : null}
     </header>
 
     <div class="mb-2">
@@ -116,6 +123,9 @@ export function RecentView(props: {
                   title=${entry.title}
                   subtitle=${subtitle}
                   coverUrl=${entry.coverUrl}
+                  removeTitle="删除记录"
+                  onRemove=${() =>
+                    props.send({ type: 'history/remove', itemId: entry.itemId })}
                   onPlay=${url
                     ? () => props.send({ type: 'addByUrl', value: url })
                     : undefined}

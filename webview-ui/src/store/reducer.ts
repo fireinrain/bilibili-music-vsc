@@ -122,6 +122,8 @@ function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): W
         },
       };
     }
+    case 'popular/results':
+      return { ...state, popular: message.popular };
     case 'search/history':
       return {
         ...state,

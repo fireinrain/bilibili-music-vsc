@@ -556,6 +556,24 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
+  async function loadPopular(): Promise<void> {
+    try {
+      const items = await provider.musicRanking();
+      post({
+        type: 'popular/results',
+        popular: { items: items.map(toSearchVideoView) },
+      });
+    } catch (error) {
+      post({
+        type: 'popular/results',
+        popular: {
+          items: [],
+          error: error instanceof PlayerError ? error.message : '热门加载失败',
+        },
+      });
+    }
+  }
+
   async function runSearch(
     query: string,
     page: number,
@@ -956,6 +974,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         }
         return;
       }
+      case 'popular/refresh':
+        await loadPopular();
+        return;
       case 'search':
         await runSearch(command.query, command.page, command.resultType);
         return;
@@ -970,6 +991,32 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         await searchService.clearHistory();
         post({ type: 'search/history', history: [] });
         return;
+      case 'history/remove':
+        repository.update((state) => ({
+          ...state,
+          history: state.history.filter((entry) => entry.itemId !== command.itemId),
+        }));
+        post({
+          type: 'library/update',
+          library: toLibraryView(favorites.collections, repository.snapshot.history),
+        });
+        return;
+      case 'history/clear': {
+        const choice = await vscode.window.showWarningMessage(
+          '清空最近播放记录？',
+          { modal: true },
+          '清空',
+        );
+        if (choice !== '清空') {
+          return;
+        }
+        repository.update((state) => ({ ...state, history: [] }));
+        post({
+          type: 'library/update',
+          library: toLibraryView(favorites.collections, repository.snapshot.history),
+        });
+        return;
+      }
       case 'library/sync':
         await syncFavorites(command.collectionId);
         return;

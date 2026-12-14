@@ -186,6 +186,11 @@ export interface SearchView {
   error?: string;
 }
 
+export interface PopularView {
+  items: SearchVideoView[];
+  error?: string;
+}
+
 export interface AuthQrView {
   svgDataUrl: string;
   status: 'pending' | 'scanned' | 'confirmed' | 'expired' | 'error';
@@ -235,6 +240,9 @@ export type PlayerCommand =
   | { type: 'search/suggest'; term: string }
   | { type: 'search/historyRemove'; query: string }
   | { type: 'search/historyClear' }
+  | { type: 'history/remove'; itemId: string }
+  | { type: 'history/clear' }
+  | { type: 'popular/refresh' }
   | { type: 'library/sync'; collectionId: string }
   | { type: 'library/play'; collectionId: string; index: number }
   | { type: 'library/open'; collectionId: string }
@@ -289,6 +297,7 @@ export type HostToWebviewMessage =
   | { type: 'library/syncState'; state: LibrarySyncStateView }
   | { type: 'sleepTimer/state'; state: SleepTimerView }
   | { type: 'search/results'; search: SearchView }
+  | { type: 'popular/results'; popular: PopularView }
   | { type: 'search/history'; history: string[] }
   | { type: 'auth/qr'; qr: AuthQrView }
   | { type: 'account/update'; account: AccountView | null }
@@ -364,6 +373,9 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'search/suggest': { term: 'string' },
   'search/historyRemove': { query: 'string' },
   'search/historyClear': {},
+  'popular/refresh': {},
+  'history/remove': { itemId: 'string' },
+  'history/clear': {},
   'library/sync': { collectionId: 'string' },
   'library/play': { collectionId: 'string', index: 'index' },
   'library/open': { collectionId: 'string' },
@@ -533,6 +545,7 @@ const HOST_MESSAGE_TYPES = new Set([
   'library/syncState',
   'sleepTimer/state',
   'search/results',
+  'popular/results',
   'search/history',
   'auth/qr',
   'account/update',
@@ -686,6 +699,20 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
             history: value.history.slice(0, 50).map((entry) => entry.slice(0, 300)),
           }
         : null;
+    case 'popular/results': {
+      if (!isRecord(value.popular) || !Array.isArray(value.popular.items)) {
+        return null;
+      }
+      return {
+        type: 'popular/results',
+        popular: {
+          items: value.popular.items.slice(0, 200) as PopularView['items'],
+          ...(typeof value.popular.error === 'string'
+            ? { error: value.popular.error.slice(0, 300) }
+            : {}),
+        },
+      };
+    }
     case 'auth/qr': {
       if (!isRecord(value.qr)) {
         return null;

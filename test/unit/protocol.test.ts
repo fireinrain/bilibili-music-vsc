@@ -145,6 +145,15 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'part/select' } }),
     ).toBeNull();
     expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'history/clear' } }),
+    ).toEqual({ type: 'command', command: { type: 'history/clear' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'history/remove', itemId: 't1' } }),
+    ).toEqual({ type: 'command', command: { type: 'history/remove', itemId: 't1' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'popular/refresh' } }),
+    ).toEqual({ type: 'command', command: { type: 'popular/refresh' } });
+    expect(
       parseWebviewMessage({
         type: 'command',
         command: { type: 'search/historyRemove', query: 'a' },
@@ -327,6 +336,22 @@ describe('parseHostMessage', () => {
       type: 'parts/update',
       parts: null,
     });
+    expect(
+      parseHostMessage({
+        type: 'popular/results',
+        popular: {
+          items: [{ aid: 1, bvid: 'BV1', title: 't', author: 'u', durationText: '1:00' }],
+          error: 'later',
+        },
+      }),
+    ).toEqual({
+      type: 'popular/results',
+      popular: {
+        items: [{ aid: 1, bvid: 'BV1', title: 't', author: 'u', durationText: '1:00' }],
+        error: 'later',
+      },
+    });
+    expect(parseHostMessage({ type: 'popular/results', popular: {} })).toBeNull();
     expect(parseHostMessage({ type: 'search/history', history: ['a', 'b'] })).toEqual({
       type: 'search/history',
       history: ['a', 'b'],

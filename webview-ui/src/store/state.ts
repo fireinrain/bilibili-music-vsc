@@ -13,9 +13,10 @@ import type {
   LibrarySyncStateView,
   PartsView,
   SleepTimerView,
+  PopularView,
 } from '../../../shared/protocol';
 
-export type TabId = 'player' | 'search' | 'recent' | 'library' | 'settings';
+export type TabId = 'popular' | 'player' | 'search' | 'recent' | 'library' | 'settings';
 
 export interface ToastView {
   message: string;
@@ -44,6 +45,7 @@ export interface WebviewState {
   importState: ImportStateView | null;
   librarySync: LibrarySyncStateView | null;
   sleepTimer: SleepTimerView | null;
+  popular: PopularView | null;
   wasmBusy: boolean;
 }
 
@@ -85,5 +87,6 @@ export const initialState: WebviewState = {
   importState: null,
   librarySync: null,
   sleepTimer: null,
+  popular: null,
   wasmBusy: false,
 };

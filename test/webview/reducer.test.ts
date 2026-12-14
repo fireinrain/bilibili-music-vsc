@@ -246,6 +246,13 @@ describe('webview reducer', () => {
     expect(apply({ type: 'parts/update', parts: null }).parts).toBeNull();
   });
 
+  it('stores popular results', () => {
+    const popular = {
+      items: [{ aid: 1, bvid: 'BV1', title: 't', author: 'u', durationText: '1:00' }],
+    };
+    expect(apply({ type: 'popular/results', popular }).popular).toEqual(popular);
+  });
+
   it('updates search history without dropping results', () => {
     let state = apply({
       type: 'search/results',
