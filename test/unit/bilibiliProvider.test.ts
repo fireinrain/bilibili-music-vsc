@@ -304,6 +304,57 @@ describe('BilibiliProvider', () => {
     expect(calls).toEqual([]);
   });
 
+  it('creates and deletes Bilibili favorite folders', async () => {
+    const calls: Array<{ path: string; form: Readonly<Record<string, string>> }> = [];
+    const provider = new BilibiliProvider({
+      http: {
+        getJson: () => Promise.resolve({ code: 0 }),
+        postForm: (path, form) => {
+          calls.push({ path, form });
+          return Promise.resolve({ code: 0, data: path.includes('add') ? { id: 99 } : {} });
+        },
+      },
+    });
+
+    await expect(provider.createFavoriteFolder(' Mix ', 'csrf')).resolves.toBe(99);
+    await provider.deleteFavoriteFolder(99, 'csrf');
+
+    expect(calls[0]).toEqual({
+      path: '/x/v3/fav/folder/add',
+      form: { title: 'Mix', privacy: '0', csrf: 'csrf', platform: 'web' },
+    });
+    expect(calls[1]).toEqual({
+      path: '/x/v3/fav/folder/del',
+      form: { media_ids: '99', csrf: 'csrf', platform: 'web' },
+    });
+  });
+
+  it('validates favorite folder mutations', async () => {
+    const readOnly = new BilibiliProvider({ http: fakeClient().client });
+    await expect(readOnly.createFavoriteFolder('x', 'csrf')).rejects.toMatchObject({
+      code: 'API_NOT_ALLOWED',
+    });
+
+    const writable = new BilibiliProvider({
+      http: {
+        getJson: () => Promise.resolve({ code: 0 }),
+        postForm: () => Promise.resolve({ code: 0 }),
+      },
+    });
+    await expect(writable.createFavoriteFolder('   ', 'csrf')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(writable.createFavoriteFolder('x', '')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(writable.deleteFavoriteFolder(0, 'csrf')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+    await expect(writable.deleteFavoriteFolder(1, '')).rejects.toMatchObject({
+      code: 'INVALID_INPUT',
+    });
+  });
+
   it('rejects subtitle URLs outside the Bilibili image hosts', async () => {    const provider = new BilibiliProvider({
       http: fakeClient().client,
       subtitleFetch: () => Promise.reject(new Error('must not fetch')),

@@ -211,6 +211,52 @@ export class BilibiliProvider implements MediaProvider {
     await postForm('/x/v3/fav/resource/deal', form, { signal });
   }
 
+  /** Creates a Bilibili favorite folder; returns its id when the API provides one. */
+  async createFavoriteFolder(
+    title: string,
+    csrfToken: string,
+    signal?: AbortSignal,
+  ): Promise<number | undefined> {
+    const trimmed = title.trim();
+    if (!trimmed || trimmed.length > 40 || !csrfToken) {
+      throw new PlayerError('INVALID_INPUT', '收藏夹名称无效。');
+    }
+    if (!this.http.postForm) {
+      throw new PlayerError('API_NOT_ALLOWED', '当前客户端不支持收藏夹操作。');
+    }
+    const postForm = this.http.postForm.bind(this.http);
+    const json = await postForm(
+      '/x/v3/fav/folder/add',
+      { title: trimmed, privacy: '0', csrf: csrfToken, platform: 'web' },
+      { signal },
+    );
+    const data = json.data;
+    if (typeof data === 'number') {
+      return data;
+    }
+    const record = asRecord(data);
+    return record ? readInt(record, 'id') : undefined;
+  }
+
+  async deleteFavoriteFolder(
+    mediaId: number,
+    csrfToken: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (mediaId <= 0 || !csrfToken) {
+      throw new PlayerError('INVALID_INPUT', '收藏夹参数无效。');
+    }
+    if (!this.http.postForm) {
+      throw new PlayerError('API_NOT_ALLOWED', '当前客户端不支持收藏夹操作。');
+    }
+    const postForm = this.http.postForm.bind(this.http);
+    await postForm(
+      '/x/v3/fav/folder/del',
+      { media_ids: String(mediaId), csrf: csrfToken, platform: 'web' },
+      { signal },
+    );
+  }
+
   async resolveSubtitles(
     video: VideoMetadata,
     page: VideoPage,

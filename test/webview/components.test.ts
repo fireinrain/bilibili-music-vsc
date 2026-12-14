@@ -87,7 +87,7 @@ describe('PlayerView', () => {
     root.querySelector<HTMLButtonElement>('button[aria-label="随机播放"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="循环模式"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="歌词延后 0.5 秒"]')?.click();
-    root.querySelector<HTMLButtonElement>('button[aria-label="收藏到本地"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="收藏到默认 B 站收藏夹"]')?.click();
 
     root.querySelector<HTMLButtonElement>('button[aria-label="队列"]')?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));

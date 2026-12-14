@@ -24,7 +24,7 @@ export interface CommandServices {
   runSearch(query: string, page: number, resultType: 'video' | 'user'): Promise<void>;
   syncFavorites(collectionId: string): Promise<void>;
   importPlaylist(): Promise<void>;
-  toggleFavorite(): void;
+  favoriteToDefault(): Promise<void>;
   favoriteToBilibili(): Promise<void>;
   startQrLogin(): Promise<void>;
   promptSetCookie(): Promise<void>;
@@ -205,7 +205,7 @@ export function registerCommands(
         (collection) => collection.remoteMediaId !== undefined,
       );
       if (collections.length === 0) {
-        void vscode.window.showInformationMessage('没有关联 B 站收藏夹的本地收藏夹。');
+        void vscode.window.showInformationMessage('没有关联 B 站收藏夹的收藏夹。');
         return;
       }
       const picked = await vscode.window.showQuickPick(
@@ -224,7 +224,7 @@ export function registerCommands(
   );
 
   register(COMMANDS.importPlaylist, () => services.importPlaylist());
-  register(COMMANDS.toggleFavorite, () => services.toggleFavorite());
+  register(COMMANDS.toggleFavorite, guard(() => services.favoriteToDefault()));
   register(
     COMMANDS.favoriteToBilibili,
     guard(() => services.favoriteToBilibili()),

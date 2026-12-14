@@ -157,20 +157,14 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'toggleFavorite' } }),
     ).toEqual({ type: 'command', command: { type: 'toggleFavorite' } });
     expect(
-      parseWebviewMessage({ type: 'command', command: { type: 'library/create' } }),
-    ).toEqual({ type: 'command', command: { type: 'library/create' } });
+      parseWebviewMessage({ type: 'command', command: { type: 'library/createRemote' } }),
+    ).toEqual({ type: 'command', command: { type: 'library/createRemote' } });
     expect(
       parseWebviewMessage({
         type: 'command',
-        command: { type: 'library/rename', collectionId: 'f1' },
+        command: { type: 'library/deleteRemote', collectionId: 'f1' },
       }),
-    ).toEqual({ type: 'command', command: { type: 'library/rename', collectionId: 'f1' } });
-    expect(
-      parseWebviewMessage({
-        type: 'command',
-        command: { type: 'library/delete', collectionId: 'f1' },
-      }),
-    ).toEqual({ type: 'command', command: { type: 'library/delete', collectionId: 'f1' } });
+    ).toEqual({ type: 'command', command: { type: 'library/deleteRemote', collectionId: 'f1' } });
     expect(
       parseWebviewMessage({
         type: 'command',

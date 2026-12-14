@@ -444,6 +444,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         items: collection.items.map((item) =>
           toTrackView(item, { mapCoverUrl: mapCoverUrl }),
         ),
+        isRemote: collection.remoteMediaId !== undefined,
       },
     });
   }
@@ -900,33 +901,60 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
-  function toggleFavorite(): void {
+  async function favoriteToDefault(): Promise<void> {
     const item = queue.view.currentItem;
     if (!item) {
       post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
       return;
     }
-    if (favorites.isFavorite(item.id)) {
-      for (const collection of favorites.collections) {
-        favorites.removeItem(collection.id, item.id);
-      }
-      post({ type: 'toast', message: '已取消本地收藏', level: 'info' });
-    } else {
-      const collection =
-        favorites.collections.find((entry) => entry.name === '我的收藏') ??
-        favorites.create('我的收藏');
-      favorites.addItem(collection.id, item);
-      post({ type: 'toast', message: '已加入本地收藏', level: 'info' });
+    if (item.aid <= 0) {
+      post({ type: 'toast', message: '当前条目缺少 AV 号，无法收藏', level: 'warn' });
+      return;
+    }
+    await session.initialize();
+    const mid = session.state.account?.mid;
+    if (!mid) {
+      post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+      return;
+    }
+    const csrf = session.csrfToken;
+    if (!csrf) {
+      post({ type: 'toast', message: '当前登录缺少 bili_jct，无法收藏', level: 'warn' });
+      return;
     }
 
-    const view = player.view;
-    post({
-      type: 'playback/status',
-      playback: toPlaybackStatusView(
-        view,
-        view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
-      ),
-    });
+    const folders = await provider.favoriteFolders(mid);
+    const target = folders.find((folder) => folder.isDefault) ?? folders[0];
+    if (!target) {
+      post({ type: 'toast', message: '没有可用的 B 站收藏夹', level: 'warn' });
+      return;
+    }
+
+    await provider.dealFavoriteResource(target.mediaId, item.aid, true, csrf);
+    post({ type: 'toast', message: `已收藏到「${target.title}」`, level: 'info' });
+
+    let mirror = favorites.collections.find(
+      (collection) => collection.remoteMediaId === target.mediaId,
+    );
+    if (!mirror) {
+      mirror = favorites.create(target.title);
+      favorites.linkRemote(mirror.id, target.mediaId);
+    }
+    void favorites
+      .syncRemote(mirror.id, mid, provider, { force: true })
+      .then(() => {
+        const view = player.view;
+        post({
+          type: 'playback/status',
+          playback: toPlaybackStatusView(
+            view,
+            view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+          ),
+        });
+      })
+      .catch(() => {
+        logger.warn('failed to refresh the default favorite folder');
+      });
   }
 
   function showDiagnostics(): void {
@@ -1068,49 +1096,53 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'library/sync':
         await syncFavorites(command.collectionId);
         return;
-      case 'library/create': {
-        const name = await vscode.window.showInputBox({
-          title: '新建收藏夹',
+      case 'library/createRemote': {
+        await session.initialize();
+        const csrf = session.csrfToken;
+        if (!csrf) {
+          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          return;
+        }
+        const title = await vscode.window.showInputBox({
+          title: '新建 B 站收藏夹',
           prompt: '收藏夹名称',
         });
-        if (!name) {
+        if (!title) {
           return;
         }
-        favorites.create(name);
-        post({ type: 'toast', message: `已创建收藏夹「${name}」`, level: 'info' });
-        return;
-      }
-      case 'library/rename': {
-        const collection = favorites.find(command.collectionId);
-        if (!collection) {
-          return;
-        }
-        const name = await vscode.window.showInputBox({
-          title: '重命名收藏夹',
-          value: collection.name,
+        const mediaId = await provider.createFavoriteFolder(title, csrf);
+        post({
+          type: 'toast',
+          message: mediaId
+            ? `已创建 B 站收藏夹「${title}」`
+            : `已在 B 站创建「${title}」，可用「导入收藏夹」同步`,
+          level: 'info',
         });
-        if (!name) {
-          return;
-        }
-        favorites.rename(collection.id, name);
-        postCollectionDetail(collection.id);
         return;
       }
-      case 'library/delete': {
+      case 'library/deleteRemote': {
         const collection = favorites.find(command.collectionId);
-        if (!collection) {
+        if (!collection?.remoteMediaId) {
+          post({ type: 'toast', message: '只能删除已关联的 B 站收藏夹', level: 'warn' });
           return;
         }
         const choice = await vscode.window.showWarningMessage(
-          `删除收藏夹「${collection.name}」？`,
+          `删除 B 站收藏夹「${collection.name}」？这会修改你的 B 站账号。`,
           { modal: true },
           '删除',
         );
         if (choice !== '删除') {
           return;
         }
+        const csrf = session.csrfToken;
+        if (!csrf) {
+          post({ type: 'toast', message: '当前登录缺少 bili_jct', level: 'warn' });
+          return;
+        }
+        await provider.deleteFavoriteFolder(collection.remoteMediaId, csrf);
         favorites.remove(collection.id);
         post({ type: 'library/detail', detail: null });
+        post({ type: 'toast', message: '已删除 B 站收藏夹', level: 'info' });
         return;
       }
       case 'library/addRemote': {
@@ -1174,7 +1206,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         postCollectionDetail(command.collectionId);
         return;
       case 'toggleFavorite':
-        toggleFavorite();
+        await favoriteToDefault();
         return;
       case 'importPlaylist':
         await importPlaylist();
@@ -1454,7 +1486,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     runSearch,
     syncFavorites,
     importPlaylist,
-    toggleFavorite,
+    favoriteToDefault,
     favoriteToBilibili,
     startQrLogin,
     promptSetCookie,

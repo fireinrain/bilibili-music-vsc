@@ -124,6 +124,7 @@ export interface LibraryDetailView {
   collectionId: string;
   name: string;
   items: TrackView[];
+  isRemote?: boolean;
 }
 
 export interface ImportStateView {
@@ -249,9 +250,8 @@ export type PlayerCommand =
   | { type: 'library/play'; collectionId: string; index: number }
   | { type: 'library/open'; collectionId: string }
   | { type: 'library/removeItem'; collectionId: string; itemId: string }
-  | { type: 'library/create' }
-  | { type: 'library/rename'; collectionId: string }
-  | { type: 'library/delete'; collectionId: string }
+  | { type: 'library/createRemote' }
+  | { type: 'library/deleteRemote'; collectionId: string }
   | { type: 'library/addRemote' }
   | { type: 'toggleFavorite' }
   | { type: 'favoriteToBilibili' }
@@ -386,9 +386,8 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'library/play': { collectionId: 'string', index: 'index' },
   'library/open': { collectionId: 'string' },
   'library/removeItem': { collectionId: 'string', itemId: 'string' },
-  'library/create': {},
-  'library/rename': { collectionId: 'string' },
-  'library/delete': { collectionId: 'string' },
+  'library/createRemote': {},
+  'library/deleteRemote': { collectionId: 'string' },
   'library/addRemote': {},
   toggleFavorite: {},
   favoriteToBilibili: {},
