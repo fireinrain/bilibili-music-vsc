@@ -275,6 +275,11 @@ export function PlayerView(props: {
               currentlyFavorite: playback.isFavorite === true,
             })}
         />
+        <${IconButton}
+          icon="comment"
+          title="查看评论"
+          onClick=${() => props.send({ type: 'comments/load' })}
+        />
       </div>
     </div>
   </section>`;

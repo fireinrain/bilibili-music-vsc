@@ -375,6 +375,54 @@ describe('BilibiliProvider', () => {
     });
   });
 
+  it('fetches comments and sub-replies', async () => {
+    const { client, calls } = fakeClient((path) =>
+      path.includes('/reply/wbi/main')
+        ? {
+            code: 0,
+            data: {
+              replies: [
+                { rpid_str: '123', content: { message: 'hi' }, member: { uname: 'A' } },
+              ],
+              cursor: { is_end: false, next: 5, all_count: 30 },
+            },
+          }
+        : {
+            code: 0,
+            data: {
+              replies: [{ rpid_str: '9', content: { message: 'reply' } }],
+              page: { count: 21, size: 20 },
+            },
+          },
+    );
+    const provider = new BilibiliProvider({ http: client });
+
+    const page = await provider.fetchComments(170001);
+    expect(page.items[0]?.content).toBe('hi');
+    expect(page.cursor).toBe('5');
+    expect(page.total).toBe(30);
+    expect(calls.at(-1)?.path).toBe('/x/v2/reply/wbi/main');
+    expect(calls.at(-1)?.options?.requiresWbi).toBe(true);
+
+    const replies = await provider.fetchReplies(170001, '123', 1);
+    expect(replies.items[0]?.content).toBe('reply');
+    expect(replies.hasMore).toBe(true);
+    expect(calls.at(-1)?.options?.query).toEqual({
+      oid: 170001,
+      type: 1,
+      root: '123',
+      pn: 1,
+      ps: 20,
+    });
+  });
+
+  it('validates comment arguments', async () => {
+    const provider = new BilibiliProvider({ http: fakeClient().client });
+    await expect(provider.fetchComments(0)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    await expect(provider.fetchReplies(1, '', 1)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    await expect(provider.fetchReplies(1, '2', 0)).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  });
+
   it('rejects subtitle URLs outside the Bilibili image hosts', async () => {    const provider = new BilibiliProvider({
       http: fakeClient().client,
       subtitleFetch: () => Promise.reject(new Error('must not fetch')),

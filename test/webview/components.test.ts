@@ -477,6 +477,74 @@ describe('RecentView', () => {
   });
 });
 
+import { CommentsDialog } from '../../webview-ui/src/components/commentsDialog';
+
+describe('CommentsDialog', () => {
+  const comment = {
+    rpid: '1',
+    author: 'A',
+    content: 'hello',
+    likeCount: 3,
+    replyCount: 2,
+    createdAt: 1_700_000_000,
+  };
+  const reply = { ...comment, rpid: '11', content: 'nested' };
+
+  it('loads more on scroll and opens replies', () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${CommentsDialog}
+        comments=${{ trackId: 't1', items: [comment], hasMore: true, loading: false, total: 5 }}
+        replies=${{}}
+        send=${(command: PlayerCommand) => commands.push(command)}
+        onClose=${() => undefined}
+      />`,
+    );
+
+    expect(root.textContent).toContain('hello');
+    const scroller = root.querySelector<HTMLElement>('.bm-comments-scroll');
+    expect(scroller).not.toBeNull();
+    if (scroller) {
+      Object.defineProperty(scroller, 'scrollHeight', { value: 1000, configurable: true });
+      Object.defineProperty(scroller, 'clientHeight', { value: 400, configurable: true });
+      Object.defineProperty(scroller, 'scrollTop', { value: 700, configurable: true });
+      scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+    }
+    expect(commands).toEqual([{ type: 'comments/load' }]);
+
+    const toggle = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('查看 2 条回复'),
+    );
+    toggle?.click();
+    expect(commands).toContainEqual({ type: 'comments/replies', root: '1', page: 1 });
+  });
+
+  it('loads the next reply page', async () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${CommentsDialog}
+        comments=${{ trackId: 't1', items: [comment], hasMore: false, loading: false }}
+        replies=${{ '1': { root: '1', items: [reply], page: 1, hasMore: true, loading: false } }}
+        send=${(command: PlayerCommand) => commands.push(command)}
+        onClose=${() => undefined}
+      />`,
+    );
+
+    const toggle = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('查看 2 条回复'),
+    );
+    toggle?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const more = [...root.querySelectorAll('button')].find((button) =>
+      button.textContent?.includes('加载更多回复'),
+    );
+    expect(more).toBeTruthy();
+    more?.click();
+    expect(commands).toEqual([{ type: 'comments/replies', root: '1', page: 2 }]);
+  });
+});
+
 describe('LibraryView', () => {
   it('opens a collection and manages its items', () => {
     const commands: PlayerCommand[] = [];

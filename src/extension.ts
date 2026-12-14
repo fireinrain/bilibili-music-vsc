@@ -18,7 +18,7 @@ import { registerCommands } from './commands/registerCommands';
 import { SETTINGS_SECTION, readSettings, type ExtensionSettings } from './configuration/settings';
 import { PlayerError } from './domain/errors';
 import { appendHistory, remoteOnlyCollections } from './domain/library';
-import type { PlayableItem, PlayHistoryEntry, VideoMetadata } from './domain/models';
+import type { PlayableItem, PlayHistoryEntry, VideoMetadata, CommentItem } from './domain/models';
 import type { FavoriteFolder } from './providers/mediaProvider';
 import { toggleRepeatMode, toggleShuffleMode } from './domain/models';import { buildCookieHeader } from './domain/session';
 import { AudioGateway } from './playback/audioGateway';
@@ -260,6 +260,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   let colorThemeOverride: ColorThemeId | null =
     context.globalState.get<ColorThemeId | null>('bilibiliAudio.colorThemeOverride', null);
   let openCollectionId: string | null = null;
+
+  interface CommentsSessionState {
+    trackId: string;
+    items: CommentItem[];
+    cursor?: string;
+    hasMore: boolean;
+    loading: boolean;
+    error?: string;
+    total?: number;
+  }
+  let commentsState: CommentsSessionState | null = null;
+  let commentsController: AbortController | null = null;
+  const repliesState = new Map<
+    string,
+    { items: CommentItem[]; page: number; hasMore: boolean; loading: boolean; error?: string }
+  >();
   context.subscriptions.push({
     dispose: () => lyricsController?.abort(),
   });
@@ -419,8 +435,140 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     });
   }
 
-  function postSleepTimerState(): void {
+  function postComments(): void {
+    const state = commentsState;
+    if (!state) {
+      return;
+    }
     post({
+      type: 'comments/update',
+      comments: {
+        trackId: state.trackId,
+        items: state.items,
+        hasMore: state.hasMore,
+        loading: state.loading,
+        ...(state.cursor ? { cursor: state.cursor } : {}),
+        ...(state.total !== undefined ? { total: state.total } : {}),
+        ...(state.error ? { error: state.error } : {}),
+      },
+    });
+  }
+
+  async function loadComments(): Promise<void> {
+    const current = queue.view.currentItem;
+    if (!current) {
+      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+      return;
+    }
+    if (!commentsState || commentsState.trackId !== current.id) {
+      commentsState = { trackId: current.id, items: [], hasMore: true, loading: false };
+      repliesState.clear();
+    }
+    if (commentsState.loading || !commentsState.hasMore) {
+      return;
+    }
+
+    commentsState.loading = true;
+    commentsState.error = undefined;
+    postComments();
+
+    commentsController?.abort();
+    const controller = new AbortController();
+    commentsController = controller;
+    try {
+      const page = await provider.fetchComments(
+        current.aid,
+        commentsState.cursor,
+        controller.signal,
+      );
+      if (controller.signal.aborted || commentsState.trackId !== current.id) {
+        return;
+      }
+      const seen = new Set(commentsState.items.map((item) => item.rpid));
+      for (const item of page.items) {
+        if (!seen.has(item.rpid)) {
+          seen.add(item.rpid);
+          commentsState.items.push(item);
+        }
+      }
+      commentsState.cursor = page.cursor;
+      commentsState.hasMore = page.hasMore;
+      if (page.total !== undefined) {
+        commentsState.total = page.total;
+      }
+    } catch (error) {
+      if (!controller.signal.aborted && commentsState) {
+        commentsState.error = error instanceof PlayerError ? error.message : '评论加载失败';
+      }
+    } finally {
+      if (commentsController === controller) {
+        commentsController = null;
+      }
+      if (commentsState) {
+        commentsState.loading = false;
+        postComments();
+      }
+    }
+  }
+
+  function postReplies(root: string): void {
+    const state = repliesState.get(root);
+    if (!state) {
+      return;
+    }
+    post({
+      type: 'comments/replies',
+      replies: {
+        root,
+        items: state.items,
+        page: state.page,
+        hasMore: state.hasMore,
+        loading: state.loading,
+        ...(state.error ? { error: state.error } : {}),
+      },
+    });
+  }
+
+  async function loadReplies(root: string, page: number): Promise<void> {
+    const current = queue.view.currentItem;
+    if (!current) {
+      return;
+    }
+    const state = repliesState.get(root) ?? {
+      items: [],
+      page: 0,
+      hasMore: true,
+      loading: false,
+    };
+    if (state.loading || page <= state.page) {
+      return;
+    }
+
+    state.loading = true;
+    state.error = undefined;
+    repliesState.set(root, state);
+    postReplies(root);
+    try {
+      const result = await provider.fetchReplies(current.aid, root, page);
+      const seen = new Set(state.items.map((item) => item.rpid));
+      for (const item of result.items) {
+        if (!seen.has(item.rpid)) {
+          seen.add(item.rpid);
+          state.items.push(item);
+        }
+      }
+      state.page = page;
+      state.hasMore = result.hasMore;
+    } catch (error) {
+      state.error = error instanceof PlayerError ? error.message : '回复加载失败';
+    } finally {
+      state.loading = false;
+      repliesState.set(root, state);
+      postReplies(root);
+    }
+  }
+
+  function postSleepTimerState(): void {    post({
       type: 'sleepTimer/state',
       state: sleepTimer.active
         ? {
@@ -1387,6 +1535,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         void refreshFavoriteBadge();
         return;
       }
+      case 'comments/load':
+        await loadComments();
+        return;
+      case 'comments/replies':
+        await loadReplies(command.root, command.page);
+        return;
       case 'importPlaylist':
         await importPlaylist();
         return;

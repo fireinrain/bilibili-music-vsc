@@ -11,6 +11,7 @@ import { reducer } from '../store/reducer';
 import { currentTrack } from '../store/selectors';
 import { initialState, type TabId } from '../store/state';
 import { ErrorBanner, Tabs, Toast } from './common';
+import { CommentsDialog } from './commentsDialog';
 import { Icon } from './icons';
 import { LibraryView } from './libraryView';
 import { PlayerView } from './playerView';
@@ -435,6 +436,15 @@ export function App() {
       onSeeked=${scheduleSeekableCheck}
       onError=${handleError}
     ></audio>
+
+    ${state.comments
+      ? html`<${CommentsDialog}
+          comments=${state.comments}
+          replies=${state.commentReplies}
+          send=${send}
+          onClose=${() => dispatch({ type: 'ui/closeComments' })}
+        />`
+      : null}
 
     ${state.toast
       ? html`<${Toast}

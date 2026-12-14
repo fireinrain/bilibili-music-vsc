@@ -149,6 +149,23 @@ export interface SearchUserItem {
   sign: string;
 }
 
+export interface CommentItem {
+  rpid: string;
+  author: string;
+  avatarUrl?: string;
+  content: string;
+  likeCount: number;
+  replyCount: number;
+  createdAt: number;
+}
+
+export interface CommentPage {
+  items: CommentItem[];
+  cursor?: string;
+  hasMore: boolean;
+  total?: number;
+}
+
 export interface PlayerSnapshot {
   status: PlaybackStatus;
   queue: readonly PlayableItem[];

@@ -1,6 +1,7 @@
 import type {
   AudioQualityPreference,
   AudioTrackDescriptor,
+  CommentPage,
   MediaInput,
   SearchResultItem,
   SearchUserItem,
@@ -24,6 +25,7 @@ import {
 } from './bilibiliMappers';
 import { asArray, asRecord, readInt, readString } from './bilibiliSchemas';
 import { expandBilibiliShortLink } from './bilibiliShortLink';
+import { mapMainComments, mapReplies } from './bilibiliComments';
 import { mapSubtitleBody, mapSubtitleTracks } from './bilibiliSubtitles';
 import { parseBilibiliInput } from './bilibiliUrlParser';
 import { isHostAllowed } from '../../utils/urlPolicy';
@@ -272,8 +274,51 @@ export class BilibiliProvider implements MediaProvider {
     );
   }
 
-  async resolveSubtitles(
-    video: VideoMetadata,
+  /** Main comment list, newest/hot first, cursor paginated. */
+  async fetchComments(
+    aid: number,
+    cursor?: string,
+    signal?: AbortSignal,
+  ): Promise<CommentPage> {
+    if (aid <= 0) {
+      throw new PlayerError('INVALID_INPUT', '缺少 AV 号，无法加载评论。');
+    }
+    const query: Record<string, string | number> = {
+      oid: aid,
+      type: 1,
+      mode: 3,
+      ps: 20,
+      plat: 1,
+    };
+    if (cursor) {
+      query.next = cursor;
+    }
+    const json = await this.http.getJson('/x/v2/reply/wbi/main', {
+      query,
+      requiresWbi: true,
+      signal,
+    });
+    return mapMainComments(json.data);
+  }
+
+  /** Sub-comments of one root comment. */
+  async fetchReplies(
+    aid: number,
+    root: string,
+    page: number,
+    signal?: AbortSignal,
+  ): Promise<CommentPage> {
+    if (aid <= 0 || !root || page <= 0) {
+      throw new PlayerError('INVALID_INPUT', '评论参数无效。');
+    }
+    const json = await this.http.getJson('/x/v2/reply/reply', {
+      query: { oid: aid, type: 1, root, pn: page, ps: 20 },
+      signal,
+    });
+    return mapReplies(json.data, page);
+  }
+
+  async resolveSubtitles(    video: VideoMetadata,
     page: VideoPage,
     signal?: AbortSignal,
   ): Promise<SubtitleTrack[]> {

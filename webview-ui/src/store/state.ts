@@ -14,6 +14,8 @@ import type {
   PartsView,
   SleepTimerView,
   PopularView,
+  CommentsView,
+  CommentRepliesView,
 } from '../../../shared/protocol';
 
 export type TabId = 'popular' | 'player' | 'search' | 'recent' | 'library' | 'settings';
@@ -47,6 +49,8 @@ export interface WebviewState {
   sleepTimer: SleepTimerView | null;
   popular: PopularView | null;
   wasmBusy: boolean;
+  comments: CommentsView | null;
+  commentReplies: Record<string, CommentRepliesView>;
 }
 
 export const emptyQueue: QueueView = {
@@ -89,4 +93,6 @@ export const initialState: WebviewState = {
   sleepTimer: null,
   popular: null,
   wasmBusy: false,
+  comments: null,
+  commentReplies: {},
 };

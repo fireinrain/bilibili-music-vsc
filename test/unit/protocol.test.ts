@@ -148,6 +148,18 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'history/clear' } }),
     ).toEqual({ type: 'command', command: { type: 'history/clear' } });
     expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'comments/load' } }),
+    ).toEqual({ type: 'command', command: { type: 'comments/load' } });
+    expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'comments/replies', root: '1', page: 1 },
+      }),
+    ).toEqual({ type: 'command', command: { type: 'comments/replies', root: '1', page: 1 } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'comments/replies', root: '1' } }),
+    ).toBeNull();
+    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'history/remove', itemId: 't1' } }),
     ).toEqual({ type: 'command', command: { type: 'history/remove', itemId: 't1' } });
     expect(
@@ -332,6 +344,36 @@ describe('parseHostMessage', () => {
         state: { active: true, endsAt: 1, action: 'explode' },
       }),
     ).toBeNull();
+
+    const comment = {
+      rpid: '123',
+      author: 'A',
+      content: 'hi',
+      likeCount: 1,
+      replyCount: 2,
+      createdAt: 10,
+    };
+    expect(
+      parseHostMessage({
+        type: 'comments/update',
+        comments: { trackId: 't1', items: [comment], hasMore: true, loading: false, cursor: '5', total: 10 },
+      }),
+    ).toEqual({
+      type: 'comments/update',
+      comments: { trackId: 't1', items: [comment], hasMore: true, loading: false, cursor: '5', total: 10 },
+    });
+    expect(
+      parseHostMessage({ type: 'comments/update', comments: { trackId: '', items: [] } }),
+    ).toBeNull();
+    expect(
+      parseHostMessage({
+        type: 'comments/replies',
+        replies: { root: '1', items: [comment], page: 1, hasMore: false, loading: false },
+      }),
+    ).toEqual({
+      type: 'comments/replies',
+      replies: { root: '1', items: [comment], page: 1, hasMore: false, loading: false },
+    });
 
     expect(
       parseHostMessage({

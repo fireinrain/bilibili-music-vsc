@@ -149,6 +149,35 @@ export interface SleepTimerView {
   action?: 'pause' | 'stop';
 }
 
+export interface CommentItemView {
+  rpid: string;
+  author: string;
+  avatarUrl?: string;
+  content: string;
+  likeCount: number;
+  replyCount: number;
+  createdAt: number;
+}
+
+export interface CommentsView {
+  trackId: string;
+  items: CommentItemView[];
+  hasMore: boolean;
+  loading: boolean;
+  cursor?: string;
+  total?: number;
+  error?: string;
+}
+
+export interface CommentRepliesView {
+  root: string;
+  items: CommentItemView[];
+  page: number;
+  hasMore: boolean;
+  loading: boolean;
+  error?: string;
+}
+
 export interface LibraryHistoryView {
   itemId: string;
   title: string;
@@ -267,6 +296,8 @@ export type PlayerCommand =
   | { type: 'auth/setCookie' }
   | { type: 'sleepTimer'; minutes: number; action: 'pause' | 'stop' }
   | { type: 'sleepTimer/cancel' }
+  | { type: 'comments/load' }
+  | { type: 'comments/replies'; root: string; page: number }
   | { type: 'lyric/offset'; deltaMs: number }
   | { type: 'cache/refresh' }
   | { type: 'cache/clear' }
@@ -305,6 +336,8 @@ export type HostToWebviewMessage =
   | { type: 'import/state'; state: ImportStateView }
   | { type: 'library/syncState'; state: LibrarySyncStateView }
   | { type: 'sleepTimer/state'; state: SleepTimerView }
+  | { type: 'comments/update'; comments: CommentsView }
+  | { type: 'comments/replies'; replies: CommentRepliesView }
   | { type: 'search/results'; search: SearchView }
   | { type: 'popular/results'; popular: PopularView }
   | { type: 'search/history'; history: string[] }
@@ -340,6 +373,33 @@ function isQueueMode(value: unknown): value is QueueMode {
 
 function isResultType(value: unknown): value is 'video' | 'user' {
   return value === 'video' || value === 'user';
+}
+
+function parseCommentItemView(value: unknown): CommentItemView | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    !isShortString(value.rpid) ||
+    typeof value.author !== 'string' ||
+    typeof value.content !== 'string' ||
+    !isFiniteNumber(value.likeCount) ||
+    !isFiniteNumber(value.replyCount) ||
+    !isFiniteNumber(value.createdAt)
+  ) {
+    return null;
+  }
+  return {
+    rpid: value.rpid,
+    author: value.author.slice(0, 200),
+    content: value.content.slice(0, 2000),
+    likeCount: value.likeCount,
+    replyCount: value.replyCount,
+    createdAt: value.createdAt,
+    ...(typeof value.avatarUrl === 'string'
+      ? { avatarUrl: value.avatarUrl.slice(0, 2000) }
+      : {}),
+  };
 }
 
 type FieldKind =
@@ -405,6 +465,8 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   'auth/setCookie': {},
   sleepTimer: { minutes: 'number', action: 'action' },
   'sleepTimer/cancel': {},
+  'comments/load': {},
+  'comments/replies': { root: 'string', page: 'index' },
   'lyric/offset': { deltaMs: 'number' },
   'cache/refresh': {},
   'cache/clear': {},
@@ -558,6 +620,8 @@ const HOST_MESSAGE_TYPES = new Set([
   'import/state',
   'library/syncState',
   'sleepTimer/state',
+  'comments/update',
+  'comments/replies',
   'search/results',
   'popular/results',
   'search/history',
@@ -848,6 +912,68 @@ export function parseHostMessage(value: unknown): HostToWebviewMessage | null {
               value.level === 'warn' || value.level === 'error' ? value.level : 'info',
           }
         : null;
+    case 'comments/update': {
+      if (
+        !isRecord(value.comments) ||
+        !isShortString(value.comments.trackId) ||
+        !Array.isArray(value.comments.items)
+      ) {
+        return null;
+      }
+      const items: CommentItemView[] = [];
+      for (const raw of value.comments.items.slice(0, 500)) {
+        const item = parseCommentItemView(raw);
+        if (item) {
+          items.push(item);
+        }
+      }
+      return {
+        type: 'comments/update',
+        comments: {
+          trackId: value.comments.trackId,
+          items,
+          hasMore: value.comments.hasMore === true,
+          loading: value.comments.loading === true,
+          ...(typeof value.comments.cursor === 'string'
+            ? { cursor: value.comments.cursor }
+            : {}),
+          ...(isFiniteNumber(value.comments.total) ? { total: value.comments.total } : {}),
+          ...(typeof value.comments.error === 'string'
+            ? { error: value.comments.error.slice(0, 300) }
+            : {}),
+        },
+      };
+    }
+    case 'comments/replies': {
+      if (
+        !isRecord(value.replies) ||
+        !isShortString(value.replies.root) ||
+        !Array.isArray(value.replies.items) ||
+        !isFiniteNumber(value.replies.page)
+      ) {
+        return null;
+      }
+      const items: CommentItemView[] = [];
+      for (const raw of value.replies.items.slice(0, 500)) {
+        const item = parseCommentItemView(raw);
+        if (item) {
+          items.push(item);
+        }
+      }
+      return {
+        type: 'comments/replies',
+        replies: {
+          root: value.replies.root,
+          items,
+          page: value.replies.page,
+          hasMore: value.replies.hasMore === true,
+          loading: value.replies.loading === true,
+          ...(typeof value.replies.error === 'string'
+            ? { error: value.replies.error.slice(0, 300) }
+            : {}),
+        },
+      };
+    }
     default:
       return null;
   }

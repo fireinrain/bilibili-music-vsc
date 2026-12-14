@@ -185,6 +185,50 @@ describe('webview reducer', () => {
     expect(state.toast).toEqual({ message: 'hi', level: 'warn' });
   });
 
+  it('tracks comments and replies', () => {
+    const comment = {
+      rpid: '1',
+      author: 'A',
+      content: 'hi',
+      likeCount: 0,
+      replyCount: 1,
+      createdAt: 1,
+    };
+    let state = apply({
+      type: 'comments/update',
+      comments: { trackId: 't1', items: [comment], hasMore: true, loading: false },
+    });
+    expect(state.comments?.items).toHaveLength(1);
+
+    state = reducer(state, {
+      type: 'host/message',
+      message: {
+        type: 'comments/replies',
+        replies: { root: '1', items: [comment], page: 1, hasMore: true, loading: false },
+      },
+    });
+    expect(state.commentReplies['1']?.page).toBe(1);
+
+    state = reducer(state, { type: 'ui/closeComments' });
+    expect(state.comments).toBeNull();
+    expect(state.commentReplies).toEqual({});
+  });
+
+  it('closes comments when the track changes', () => {
+    let state = apply({
+      type: 'comments/update',
+      comments: { trackId: 't1', items: [], hasMore: true, loading: false },
+    });
+    state = reducer(state, {
+      type: 'host/message',
+      message: {
+        type: 'queue/update',
+        queue: { items: [], currentIndex: null, currentItemId: 't2', mode: 'sequence' },
+      },
+    });
+    expect(state.comments).toBeNull();
+  });
+
   it('handles UI actions', () => {
     let state = reducer(initialState, { type: 'ui/tab', tab: 'search' });
     expect(state.tab).toBe('search');

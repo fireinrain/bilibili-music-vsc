@@ -12,6 +12,7 @@ export type IconName =
   | 'mute'
   | 'search'
   | 'heart'
+  | 'comment'
   | 'list'
   | 'settings'
   | 'trash'
@@ -87,6 +88,12 @@ const ICONS: Record<IconName, IconShape[]> = {
     {
       kind: 'path',
       d: 'M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 000-7.8z',
+    },
+  ],
+  comment: [
+    {
+      kind: 'path',
+      d: 'M21 11.5a8.4 8.4 0 01-8.4 8.4 8.5 8.5 0 01-3.9-1L3 21l1.9-5.2A8.4 8.4 0 013 11.5 8.4 8.4 0 0111.5 3h.5A8.5 8.5 0 0121 11.5z',
     },
   ],
   list: [

@@ -13,6 +13,7 @@ export type WebviewAction =
   | { type: 'ui/libraryFilter'; value: string }
   | { type: 'ui/dismissImport' }
   | { type: 'ui/wasmBusy'; value: boolean }
+  | { type: 'ui/closeComments' }
   | { type: 'ui/clearError' };
 
 export function reducer(state: WebviewState, action: WebviewAction): WebviewState {
@@ -31,6 +32,8 @@ export function reducer(state: WebviewState, action: WebviewAction): WebviewStat
       return { ...state, importState: null };
     case 'ui/wasmBusy':
       return { ...state, wasmBusy: action.value };
+    case 'ui/closeComments':
+      return { ...state, comments: null, commentReplies: {} };
     case 'ui/clearError':
       return { ...state, error: null };
     default:
@@ -40,7 +43,12 @@ export function reducer(state: WebviewState, action: WebviewAction): WebviewStat
 
 function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): WebviewState {
   switch (message.type) {
-    case 'state/snapshot':
+    case 'state/snapshot': {
+      const comments =
+        state.comments &&
+        state.comments.trackId !== (message.snapshot.queue.currentItemId ?? '')
+          ? null
+          : state.comments;
       return {
         ...state,
         queue: message.snapshot.queue,
@@ -49,9 +57,22 @@ function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): W
         lyrics: message.snapshot.lyrics,
         account: message.snapshot.account,
         accentFromCover: message.snapshot.accentFromCover ?? state.accentFromCover,
+        comments,
+        ...(comments ? {} : { commentReplies: {} }),
       };
-    case 'queue/update':
-      return { ...state, queue: message.queue };
+    }
+    case 'queue/update': {
+      const comments =
+        state.comments && state.comments.trackId !== (message.queue.currentItemId ?? '')
+          ? null
+          : state.comments;
+      return {
+        ...state,
+        queue: message.queue,
+        comments,
+        ...(comments ? {} : { commentReplies: {} }),
+      };
+    }
     case 'playback/status':
       return { ...state, playback: message.playback };
     case 'playback/session':
@@ -151,6 +172,16 @@ function applyHostMessage(state: WebviewState, message: HostToWebviewMessage): W
       };
     case 'error':
       return { ...state, error: { code: message.code, message: message.message } };
+    case 'comments/update':
+      return { ...state, comments: message.comments };
+    case 'comments/replies':
+      return {
+        ...state,
+        commentReplies: {
+          ...state.commentReplies,
+          [message.replies.root]: message.replies,
+        },
+      };
     case 'toast':
       return { ...state, toast: { message: message.message, level: message.level } };
     default:
