@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.32
+
+- 更新插件图标资源（Activity Bar SVG 与扩展图标 PNG）
+
 ## 0.0.31
 
 - 状态栏曲目图标由 `music` 改为 `play-circle`
