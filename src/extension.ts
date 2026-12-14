@@ -270,7 +270,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     onChange: (view) => {
       post({
         type: 'playback/status',
-        playback: toPlaybackStatusView(view),
+        playback: toPlaybackStatusView(
+          view,
+          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+        ),
       });
       post({ type: 'queue/update', queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }) });
       statusBar?.update(view);
@@ -513,7 +516,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       type: 'state/snapshot',
       snapshot: {
         queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }),
-        playback: toPlaybackStatusView(view),
+        playback: toPlaybackStatusView(
+          view,
+          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+        ),
         library: toLibraryView(favorites.collections, repository.snapshot.history),
         lyrics: null,
         account: session.state.account,
@@ -894,6 +900,35 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
+  function toggleFavorite(): void {
+    const item = queue.view.currentItem;
+    if (!item) {
+      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
+      return;
+    }
+    if (favorites.isFavorite(item.id)) {
+      for (const collection of favorites.collections) {
+        favorites.removeItem(collection.id, item.id);
+      }
+      post({ type: 'toast', message: '已取消本地收藏', level: 'info' });
+    } else {
+      const collection =
+        favorites.collections.find((entry) => entry.name === '我的收藏') ??
+        favorites.create('我的收藏');
+      favorites.addItem(collection.id, item);
+      post({ type: 'toast', message: '已加入本地收藏', level: 'info' });
+    }
+
+    const view = player.view;
+    post({
+      type: 'playback/status',
+      playback: toPlaybackStatusView(
+        view,
+        view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
+      ),
+    });
+  }
+
   function showDiagnostics(): void {
     const ffmpeg = findFfmpeg({ configuredPath: settings.ffmpegPath });
     logger.info(`VS Code ${vscode.version}`);
@@ -1033,6 +1068,51 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'library/sync':
         await syncFavorites(command.collectionId);
         return;
+      case 'library/create': {
+        const name = await vscode.window.showInputBox({
+          title: '新建收藏夹',
+          prompt: '收藏夹名称',
+        });
+        if (!name) {
+          return;
+        }
+        favorites.create(name);
+        post({ type: 'toast', message: `已创建收藏夹「${name}」`, level: 'info' });
+        return;
+      }
+      case 'library/rename': {
+        const collection = favorites.find(command.collectionId);
+        if (!collection) {
+          return;
+        }
+        const name = await vscode.window.showInputBox({
+          title: '重命名收藏夹',
+          value: collection.name,
+        });
+        if (!name) {
+          return;
+        }
+        favorites.rename(collection.id, name);
+        postCollectionDetail(collection.id);
+        return;
+      }
+      case 'library/delete': {
+        const collection = favorites.find(command.collectionId);
+        if (!collection) {
+          return;
+        }
+        const choice = await vscode.window.showWarningMessage(
+          `删除收藏夹「${collection.name}」？`,
+          { modal: true },
+          '删除',
+        );
+        if (choice !== '删除') {
+          return;
+        }
+        favorites.remove(collection.id);
+        post({ type: 'library/detail', detail: null });
+        return;
+      }
       case 'library/addRemote': {
         await session.initialize();
         const mid = session.state.account?.mid;
@@ -1092,6 +1172,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'library/removeItem':
         favorites.removeItem(command.collectionId, command.itemId);
         postCollectionDetail(command.collectionId);
+        return;
+      case 'toggleFavorite':
+        toggleFavorite();
         return;
       case 'importPlaylist':
         await importPlaylist();
@@ -1371,6 +1454,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     runSearch,
     syncFavorites,
     importPlaylist,
+    toggleFavorite,
     favoriteToBilibili,
     startQrLogin,
     promptSetCookie,

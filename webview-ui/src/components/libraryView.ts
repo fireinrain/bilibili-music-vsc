@@ -55,24 +55,38 @@ export function LibraryView(props: {
   >
     <header class="my-2.5 mb-1.5 flex items-center justify-between gap-2">
       <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">收藏</h2>
-      <div class="flex flex-wrap items-center gap-1">
-        <${TextButton}
-          label="添加 B 站收藏夹"
-          icon="refresh"
-          onClick=${() => props.send({ type: 'library/addRemote' })}
-        />
-        <${TextButton}
-          label="收藏到 B 站"
-          icon="heart"
-          onClick=${() => props.send({ type: 'favoriteToBilibili' })}
-        />
-        <${TextButton}
-          label="导入歌单"
-          icon="plus"
-          onClick=${() => props.send({ type: 'importPlaylist' })}
-        />
+      <div class="flex flex-col items-end gap-1">
+        <div class="flex flex-wrap items-center justify-end gap-1">
+          <span class="text-[9px] uppercase tracking-wider text-muted">本地</span>
+          <${TextButton}
+            label="新建收藏夹"
+            icon="plus"
+            onClick=${() => props.send({ type: 'library/create' })}
+          />
+          <${TextButton}
+            label="导入歌单"
+            icon="plus"
+            onClick=${() => props.send({ type: 'importPlaylist' })}
+          />
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-1">
+          <span class="text-[9px] uppercase tracking-wider text-muted">B 站</span>
+          <${TextButton}
+            label="导入收藏夹"
+            icon="refresh"
+            onClick=${() => props.send({ type: 'library/addRemote' })}
+          />
+          <${TextButton}
+            label="收藏当前"
+            icon="heart"
+            onClick=${() => props.send({ type: 'favoriteToBilibili' })}
+          />
+        </div>
       </div>
     </header>
+    <p class="m-0 mb-2 text-[10.5px] leading-relaxed text-muted">
+      本地收藏不联网；B 站操作需要登录，会读写你的 B 站账号。
+    </p>
 
     <div class="mb-2">
       <${SearchField}
@@ -180,6 +194,18 @@ export function LibraryView(props: {
               ${detail.name}
             </h2>
             <div class="flex items-center gap-1">
+              <${IconButton}
+                icon="edit"
+                title="重命名收藏夹"
+                onClick=${() =>
+                  props.send({ type: 'library/rename', collectionId: detail.collectionId })}
+              />
+              <${IconButton}
+                icon="trash"
+                title="删除收藏夹"
+                onClick=${() =>
+                  props.send({ type: 'library/delete', collectionId: detail.collectionId })}
+              />
               <${IconButton}
                 icon="close"
                 title="关闭收藏夹详情"

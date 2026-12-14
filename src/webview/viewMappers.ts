@@ -65,6 +65,7 @@ export function toQueueView(queue: QueueView, options: TrackViewOptions = {}): P
 
 export function toPlaybackStatusView(
   view: PlayerView,
+  isFavorite = false,
 ): PlaybackStatusView {
   return {
     status: view.status,
@@ -74,6 +75,7 @@ export function toPlaybackStatusView(
     muted: view.muted,
     speed: view.speed,
     canSeek: view.canSeek,
+    isFavorite,
     ...(view.errorMessage ? { errorMessage: view.errorMessage } : {}),
   };
 }

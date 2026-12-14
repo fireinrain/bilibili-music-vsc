@@ -245,6 +245,12 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
             >${playback.speed}×</span
           >
         </div>
+        <${IconButton}
+          icon="heart"
+          title=${playback.isFavorite ? '取消本地收藏' : '收藏到本地'}
+          active=${playback.isFavorite === true}
+          onClick=${() => props.send({ type: 'toggleFavorite' })}
+        />
       </div>
     </div>
   </section>`;

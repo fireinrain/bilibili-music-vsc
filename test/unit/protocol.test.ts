@@ -154,6 +154,24 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'popular/refresh' } }),
     ).toEqual({ type: 'command', command: { type: 'popular/refresh' } });
     expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'toggleFavorite' } }),
+    ).toEqual({ type: 'command', command: { type: 'toggleFavorite' } });
+    expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'library/create' } }),
+    ).toEqual({ type: 'command', command: { type: 'library/create' } });
+    expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'library/rename', collectionId: 'f1' },
+      }),
+    ).toEqual({ type: 'command', command: { type: 'library/rename', collectionId: 'f1' } });
+    expect(
+      parseWebviewMessage({
+        type: 'command',
+        command: { type: 'library/delete', collectionId: 'f1' },
+      }),
+    ).toEqual({ type: 'command', command: { type: 'library/delete', collectionId: 'f1' } });
+    expect(
       parseWebviewMessage({
         type: 'command',
         command: { type: 'search/historyRemove', query: 'a' },

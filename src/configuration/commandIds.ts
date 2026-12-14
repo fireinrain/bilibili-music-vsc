@@ -17,6 +17,7 @@ export const COMMANDS = {
   search: 'bilibiliAudio.search',
   syncFavorites: 'bilibiliAudio.syncFavorites',
   importPlaylist: 'bilibiliAudio.importPlaylist',
+  toggleFavorite: 'bilibiliAudio.toggleFavorite',
   favoriteToBilibili: 'bilibiliAudio.favoriteToBilibili',
   setSleepTimer: 'bilibiliAudio.setSleepTimer',
   openSettings: 'bilibiliAudio.openSettings',

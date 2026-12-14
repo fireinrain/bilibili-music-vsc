@@ -87,7 +87,7 @@ describe('PlayerView', () => {
     root.querySelector<HTMLButtonElement>('button[aria-label="随机播放"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="循环模式"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="歌词延后 0.5 秒"]')?.click();
-    root.querySelector<HTMLButtonElement>('button[aria-label="收藏"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[aria-label="收藏到本地"]')?.click();
 
     root.querySelector<HTMLButtonElement>('button[aria-label="队列"]')?.click();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -99,6 +99,7 @@ describe('PlayerView', () => {
       { type: 'mode/toggleShuffle' },
       { type: 'mode/toggleRepeat' },
       { type: 'lyric/offset', deltaMs: 500 },
+      { type: 'toggleFavorite' },
       { type: 'queue/remove', index: 0 },
     ]);
   });
@@ -496,7 +497,7 @@ describe('LibraryView', () => {
     );
 
     root.querySelector<HTMLButtonElement>('button[aria-label="查看歌曲"]')?.click();
-    root.querySelector<HTMLButtonElement>('button[title="收藏到 B 站"]')?.click();
+    root.querySelector<HTMLButtonElement>('button[title="收藏当前"]')?.click();
     root.querySelector<HTMLButtonElement>('button[title="Song"]')?.click();
     root.querySelector<HTMLButtonElement>('button[aria-label="从队列移除"]')?.click();
 

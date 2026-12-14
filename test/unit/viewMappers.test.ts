@@ -84,7 +84,9 @@ describe('view mappers', () => {
       muted: true,
       speed: 1.5,
       canSeek: true,
+      isFavorite: false,
     });
+    expect(toPlaybackStatusView(view, true).isFavorite).toBe(true);
     expect(toPlaybackStatusView({ ...view, errorMessage: 'boom' }).errorMessage).toBe('boom');
   });
 

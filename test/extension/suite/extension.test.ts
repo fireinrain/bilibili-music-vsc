@@ -23,6 +23,7 @@ const EXPECTED_COMMANDS = [
   'bilibiliAudio.syncFavorites',
   'bilibiliAudio.importPlaylist',
   'bilibiliAudio.favoriteToBilibili',
+  'bilibiliAudio.toggleFavorite',
   'bilibiliAudio.setSleepTimer',
   'bilibiliAudio.openSettings',
   'bilibiliAudio.diagnostics',

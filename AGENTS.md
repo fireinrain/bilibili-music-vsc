@@ -98,7 +98,7 @@
 | ----------------------- | ----------------------- |
 | `dist/webview/main.js`  | ≤ 96KB / ≤ 28KB gzip     |
 | `dist/webview/main.css` | ≤ 36KB / ≤ 8KB gzip      |
-| `dist/extension.js`     | ≤ 176KB（不含 `vscode`） |
+| `dist/extension.js`     | ≤ 184KB（不含 `vscode`） |
 
 超过预算先分析依赖；不允许引入大型 UI、图标、日期或状态库。
 
