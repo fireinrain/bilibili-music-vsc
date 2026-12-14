@@ -24,7 +24,6 @@ export interface CommandServices {
   runSearch(query: string, page: number, resultType: 'video' | 'user'): Promise<void>;
   syncFavorites(collectionId: string): Promise<void>;
   importPlaylist(): Promise<void>;
-  toggleFavorite(): void;
   favoriteToBilibili(): Promise<void>;
   startQrLogin(): Promise<void>;
   promptSetCookie(): Promise<void>;
@@ -224,7 +223,6 @@ export function registerCommands(
   );
 
   register(COMMANDS.importPlaylist, () => services.importPlaylist());
-  register(COMMANDS.toggleFavorite, () => services.toggleFavorite());
   register(
     COMMANDS.favoriteToBilibili,
     guard(() => services.favoriteToBilibili()),

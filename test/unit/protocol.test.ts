@@ -88,9 +88,6 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'import/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'import/cancel' } });
     expect(
-      parseWebviewMessage({ type: 'command', command: { type: 'toggleFavorite' } }),
-    ).toEqual({ type: 'command', command: { type: 'toggleFavorite' } });
-    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'favoriteToBilibili' } }),
     ).toEqual({ type: 'command', command: { type: 'favoriteToBilibili' } });
     expect(

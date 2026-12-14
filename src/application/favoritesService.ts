@@ -95,12 +95,6 @@ export class FavoritesService {
     return this.collections.find((collection) => collection.id === collectionId);
   }
 
-  isFavorite(itemId: string): boolean {
-    return this.collections.some((collection) =>
-      collection.items.some((item) => item.id === itemId),
-    );
-  }
-
   create(name: string, kind: CollectionKind = 'music'): FavoriteCollection {
     const timestamp = this.now();
     const collection: FavoriteCollection = {

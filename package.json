@@ -2,7 +2,7 @@
   "name": "bilibili-music-vsc",
   "displayName": "Bilibili Music",
   "description": "Play Bilibili video audio tracks as music inside VS Code. Audio only, never video.",
-  "version": "0.0.48",
+  "version": "0.0.49",
   "publisher": "bilibili-music",
   "license": "MIT",
   "private": true,
@@ -34,7 +34,6 @@
     "onCommand:bilibiliAudio.search",
     "onCommand:bilibiliAudio.syncFavorites",
     "onCommand:bilibiliAudio.importPlaylist",
-    "onCommand:bilibiliAudio.toggleFavorite",
     "onCommand:bilibiliAudio.favoriteToBilibili",
     "onCommand:bilibiliAudio.setSleepTimer",
     "onCommand:bilibiliAudio.openSettings",
@@ -130,11 +129,6 @@
       {
         "command": "bilibiliAudio.importPlaylist",
         "title": "导入歌单",
-        "category": "Bilibili Music"
-      },
-      {
-        "command": "bilibiliAudio.toggleFavorite",
-        "title": "收藏 / 取消收藏当前歌曲",
         "category": "Bilibili Music"
       },
       {

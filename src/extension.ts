@@ -257,10 +257,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     onChange: (view) => {
       post({
         type: 'playback/status',
-        playback: toPlaybackStatusView(
-          view,
-          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
-        ),
+        playback: toPlaybackStatusView(view),
       });
       post({ type: 'queue/update', queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }) });
       statusBar?.update(view);
@@ -503,10 +500,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       type: 'state/snapshot',
       snapshot: {
         queue: toQueueView(view.queue, { mapCoverUrl: mapCoverUrl }),
-        playback: toPlaybackStatusView(
-          view,
-          view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
-        ),
+        playback: toPlaybackStatusView(view),
         library: toLibraryView(favorites.collections, repository.snapshot.history),
         lyrics: null,
         account: session.state.account,
@@ -869,35 +863,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }
   }
 
-  function toggleFavorite(): void {
-    const item = queue.view.currentItem;
-    if (!item) {
-      post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
-      return;
-    }
-    if (favorites.isFavorite(item.id)) {
-      for (const collection of favorites.collections) {
-        favorites.removeItem(collection.id, item.id);
-      }
-      post({ type: 'toast', message: '已取消收藏', level: 'info' });
-    } else {
-      const collection =
-        favorites.collections.find((entry) => entry.name === '我的收藏') ??
-        favorites.create('我的收藏');
-      favorites.addItem(collection.id, item);
-      post({ type: 'toast', message: '已收藏', level: 'info' });
-    }
-
-    const view = player.view;
-    post({
-      type: 'playback/status',
-      playback: toPlaybackStatusView(
-        view,
-        view.queue.currentItem ? favorites.isFavorite(view.queue.currentItem.id) : false,
-      ),
-    });
-  }
-
   function showDiagnostics(): void {
     const ffmpeg = findFfmpeg({ configuredPath: settings.ffmpegPath });
     logger.info(`VS Code ${vscode.version}`);
@@ -1008,6 +973,43 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'library/sync':
         await syncFavorites(command.collectionId);
         return;
+      case 'library/addRemote': {
+        await session.initialize();
+        const mid = session.state.account?.mid;
+        if (!mid) {
+          post({ type: 'toast', message: '请先登录 B 站账号', level: 'warn' });
+          return;
+        }
+        const folders = await provider.favoriteFolders(mid);
+        if (folders.length === 0) {
+          post({ type: 'toast', message: '没有可用的 B 站收藏夹', level: 'warn' });
+          return;
+        }
+        const picked = await vscode.window.showQuickPick(
+          folders.map((folder) => ({
+            label: folder.title,
+            description: `${folder.itemCount} 首`,
+            mediaId: folder.mediaId,
+          })),
+          { title: '添加 B 站收藏夹' },
+        );
+        if (!picked) {
+          return;
+        }
+        let collection = favorites.collections.find(
+          (entry) => entry.remoteMediaId === picked.mediaId,
+        );
+        if (!collection) {
+          collection = favorites.create(picked.label);
+          favorites.linkRemote(collection.id, picked.mediaId);
+        }
+        const result = await favorites.syncRemote(collection.id, mid, provider, {
+          force: true,
+        });
+        post({ type: 'toast', message: `已同步 ${result.added} 首`, level: 'info' });
+        postCollectionDetail(collection.id);
+        return;
+      }
       case 'library/play': {
         const collection = favorites.find(command.collectionId);
         const item = collection?.items[command.index];
@@ -1031,128 +1033,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         favorites.removeItem(command.collectionId, command.itemId);
         postCollectionDetail(command.collectionId);
         return;
-      case 'library/create': {
-        const name = await vscode.window.showInputBox({
-          title: '新建收藏夹',
-          prompt: '收藏夹名称',
-        });
-        if (!name) {
-          return;
-        }
-        favorites.create(name);
-        post({ type: 'toast', message: `已创建收藏夹「${name}」`, level: 'info' });
-        return;
-      }
-      case 'library/rename': {
-        const collection = favorites.find(command.collectionId);
-        if (!collection) {
-          return;
-        }
-        const name = await vscode.window.showInputBox({
-          title: '重命名收藏夹',
-          value: collection.name,
-        });
-        if (!name) {
-          return;
-        }
-        favorites.rename(collection.id, name);
-        postCollectionDetail(collection.id);
-        return;
-      }
-      case 'library/delete': {
-        const collection = favorites.find(command.collectionId);
-        if (!collection) {
-          return;
-        }
-        const choice = await vscode.window.showWarningMessage(
-          `删除收藏夹「${collection.name}」？`,
-          { modal: true },
-          '删除',
-        );
-        if (choice !== '删除') {
-          return;
-        }
-        favorites.remove(collection.id);
-        post({ type: 'library/detail', detail: null });
-        return;
-      }
-      case 'library/addCurrent': {
-        const item = queue.view.currentItem;
-        if (!item) {
-          post({ type: 'toast', message: '当前没有播放条目', level: 'warn' });
-          return;
-        }
-        const options: Array<{ label: string; id: string | null }> = [
-          { label: '$(plus) 新建收藏夹', id: null },
-          ...favorites.collections.map((collection) => ({
-            label: collection.name,
-            id: collection.id,
-          })),
-        ];
-        const picked = await vscode.window.showQuickPick(options, {
-          title: '添加到收藏夹',
-        });
-        if (!picked) {
-          return;
-        }
-        let collectionId = picked.id;
-        if (!collectionId) {
-          const name = await vscode.window.showInputBox({
-            title: '新建收藏夹',
-            prompt: '收藏夹名称',
-          });
-          if (!name) {
-            return;
-          }
-          collectionId = favorites.create(name).id;
-        }
-        const added = favorites.addItem(collectionId, item);
-        post({
-          type: 'toast',
-          message: added ? '已添加到收藏夹' : '该歌曲已在收藏夹中',
-          level: 'info',
-        });
-        return;
-      }
-      case 'library/export': {
-        const collection = favorites.find(command.collectionId);
-        if (!collection) {
-          return;
-        }
-        const target = await vscode.window.showSaveDialog({
-          title: '导出收藏夹',
-          filters: { JSON: ['json'] },
-          saveLabel: '导出',
-        });
-        if (!target) {
-          return;
-        }
-        const payload = {
-          name: collection.name,
-          exportedAt: new Date().toISOString(),
-          items: collection.items.map((item) => ({
-            title: item.title,
-            artist: item.artist,
-            author: item.author,
-            bvid: item.bvid,
-            aid: item.aid,
-            page: item.page,
-            pageTitle: item.pageTitle,
-            canonicalUrl: item.canonicalUrl,
-          })),
-        };
-        await vscode.workspace.fs.writeFile(
-          target,
-          Buffer.from(JSON.stringify(payload, null, 2), 'utf8'),
-        );
-        post({ type: 'toast', message: '收藏夹已导出', level: 'info' });
-        return;
-      }
       case 'importPlaylist':
         await importPlaylist();
-        return;
-      case 'toggleFavorite':
-        toggleFavorite();
         return;
       case 'favoriteToBilibili':
         await favoriteToBilibili();
@@ -1414,7 +1296,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     runSearch,
     syncFavorites,
     importPlaylist,
-    toggleFavorite,
     favoriteToBilibili,
     startQrLogin,
     promptSetCookie,

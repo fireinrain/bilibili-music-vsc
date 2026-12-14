@@ -109,9 +109,9 @@ describe('FavoritesService', () => {
     const item = makeItem({ id: 'track' });
     expect(service.addItem(collection.id, item)).toBe(true);
     expect(service.addItem(collection.id, item)).toBe(false);
-    expect(service.isFavorite('track')).toBe(true);
+    expect(service.find(collection.id)?.items.map((entry) => entry.id)).toEqual(['track']);
     expect(service.removeItem(collection.id, 'track')).toBe(true);
-    expect(service.isFavorite('track')).toBe(false);
+    expect(service.find(collection.id)?.items).toEqual([]);
   });
 
   it('adds many items in one write', () => {
@@ -140,8 +140,9 @@ describe('FavoritesService', () => {
     expect(result).toMatchObject({ added: 2, total: 3, pages: 2, skipped: false });
     expect(remote.calls).toEqual([1, 2]);
     expect(source.snapshot.favorites[0]?.lastSyncedAt).toBe(1000);
-    expect(service.isFavorite('bvid:BV1')).toBe(true);
-    expect(service.isFavorite('local-only')).toBe(true);
+    const mergedIds = service.find(collection.id)?.items.map((entry) => entry.id) ?? [];
+    expect(mergedIds).toContain('bvid:BV1');
+    expect(mergedIds).toContain('local-only');
   });
 
   it('skips a fresh sync unless forced', async () => {

@@ -57,14 +57,9 @@ export function LibraryView(props: {
       <h2 class="m-0 text-[11px] font-semibold uppercase tracking-wider text-muted">收藏</h2>
       <div class="flex flex-wrap items-center gap-1">
         <${TextButton}
-          label="新建"
-          icon="plus"
-          onClick=${() => props.send({ type: 'library/create' })}
-        />
-        <${TextButton}
-          label="添加当前"
-          icon="heart"
-          onClick=${() => props.send({ type: 'library/addCurrent' })}
+          label="添加 B 站收藏夹"
+          icon="refresh"
+          onClick=${() => props.send({ type: 'library/addRemote' })}
         />
         <${TextButton}
           label="收藏到 B 站"
@@ -149,22 +144,6 @@ export function LibraryView(props: {
                     </span>`
                   : null}
               </div>
-              <div
-                class="flex opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-              >
-                <${IconButton}
-                  icon="edit"
-                  title="重命名收藏夹"
-                  onClick=${() =>
-                    props.send({ type: 'library/rename', collectionId: collection.id })}
-                />
-                <${IconButton}
-                  icon="trash"
-                  title="删除收藏夹"
-                  onClick=${() =>
-                    props.send({ type: 'library/delete', collectionId: collection.id })}
-                />
-              </div>
               <${IconButton}
                 icon="list"
                 title="查看歌曲"
@@ -201,12 +180,6 @@ export function LibraryView(props: {
               ${detail.name}
             </h2>
             <div class="flex items-center gap-1">
-              <${IconButton}
-                icon="download"
-                title="导出收藏夹"
-                onClick=${() =>
-                  props.send({ type: 'library/export', collectionId: detail.collectionId })}
-              />
               <${IconButton}
                 icon="close"
                 title="关闭收藏夹详情"

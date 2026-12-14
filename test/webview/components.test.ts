@@ -98,7 +98,6 @@ describe('PlayerView', () => {
       { type: 'mode/toggleShuffle' },
       { type: 'mode/toggleRepeat' },
       { type: 'lyric/offset', deltaMs: 500 },
-      { type: 'toggleFavorite' },
       { type: 'queue/remove', index: 0 },
     ]);
   });
