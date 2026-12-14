@@ -42,8 +42,7 @@
 - 元信息匹配：关键词提取、B 站字幕歌词、手动修正。
 - 首页音乐排行榜。
 - 歌词：B 站字幕、手动偏移。
-- 音频缓存（有限额 LRU）与显式下载到本地（仅个人使用，不提供分享/分发）。
-- 统计（收听时长/次数）、UP 主主页与合集。
+- 音频磁盘缓存（有限额 LRU，仅个人使用，不提供分享/分发）。
 - 封面动态取色（跟随 VS Code 主题）。
 
 **P2 / 平台受限**
@@ -121,10 +120,11 @@ src/webview (panel, router, csp, protocol)
    │
    ▼
 src/application (playerController, playbackOrchestrator, queueService,
-                 libraryService, searchService, metadataService,
-                 playlistImport, statisticsService)
-   ├── src/domain (models, errors, state machine, queue)
-   ├── src/storage (playerStateRepository, secretRepository, cacheIndex, migrations)
+                 favoritesService, searchService, playlistImport, sleepTimer,
+                 lyricsService, partNavigator, suggestScheduler)
+   ├── src/domain (models, errors, state machine, queue, library)
+   ├── src/storage (playerStateRepository, secretRepository, resumePositionStore,
+                    schema, validation, migrations)
    ├── src/providers (MediaProvider → Bilibili)
    └── src/playback (audioGateway, audioSession, upstream fetcher, ffmpeg)
 ```

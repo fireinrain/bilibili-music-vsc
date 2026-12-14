@@ -4,23 +4,27 @@
 
 ## 功能
 
-- 粘贴 B 站视频链接、`b23.tv` 短链、BV 号或 av 号加入队列
-- 仅请求音频轨道（DASH audio / FLAC），按音质偏好选择
-- 播放器前台：封面、标题、进度、播放控制、音量、倍速、歌词、队列
-- 队列：添加、删除、重排、清空、跳转；顺序 / 单曲循环 / 随机
-- 状态栏、命令面板、Activity Bar 播放器视图、编辑器标题按钮
+- 在 VS Code 中播放 B 站视频音轨（只请求音频，不渲染视频）
+- 添加 B 站链接、`b23.tv` 短链、BV 号或 AV 号
+- **热门**：B 站音乐排行榜，可搜索、双击播放
+- **搜索**：视频 / UP 主、联想词、搜索历史、瀑布流翻页
+- **最近**：最近播放记录，可搜索、单条删除、一键清空
+- **收藏**：B 站收藏夹导入、同步、新建、删除；播放器心形收藏到目标收藏夹
+- **播放器**：封面、歌词、分 P 选择与搜索、进度拖动、音量 / 倍速、睡眠定时
+- **队列**：拖拽排序、增删、清空、顺序 / 单曲循环 / 随机
+- **状态栏**：曲目 / 歌词显示与播放控制按钮，均可在设置中开关
+- 记忆播放位置，再次打开自动续播
+- 多套主题配色、封面取色
+- FFmpeg WASM 优先转码，系统 FFmpeg 自动兜底
+- 音频磁盘缓存（LRU 限额）
 - 二维码登录或手动 Cookie；Cookie 只存 VS Code SecretStorage
-- 搜索视频 / UP 主、联想词、历史
-- B 站收藏夹同步、外部歌单导入（JSON / M3U / TXT）
-- 收藏、播放历史、睡眠定时、封面动态取色（可选）
-- 本地缓存（LRU 限额）与 FFmpeg 转码播放
 
 ## 安装
 
 从 VSIX 安装：
 
 ```bash
-code --install-extension bilibili-music-vsc-0.0.63.vsix
+code --install-extension bilibili-music-vsc-0.0.64.vsix
 ```
 
 或生成安装包：
@@ -33,9 +37,10 @@ pnpm package
 ## 使用
 
 1. 点击 Activity Bar 的音乐图标，或运行 `Bilibili Music: 打开播放器`。
-2. 在播放器底部粘贴 B 站链接 / BV 号，点击添加。
-3. 需要登录的功能（搜索、收藏夹同步）先运行 `二维码登录` 或 `设置 Bilibili Cookie`。
-4. 点击播放；切换文件或隐藏面板不会中断播放。
+2. 用命令 `添加链接 / BV 号` 添加歌曲，或在「热门」「搜索」里双击条目直接播放。
+3. 需要登录的功能（搜索、收藏夹）先运行 `二维码登录` 或 `设置 Bilibili Cookie`。
+4. 播放器里可切换分 P、拖动进度、调整音量/倍速、设置睡眠定时。
+5. 队列支持拖拽排序；切换文件或隐藏面板不会中断播放。
 
 ## 设置
 
@@ -51,15 +56,23 @@ pnpm package
 | `bilibiliAudio.accentFromCover` | `true` | 封面取色 |
 | `bilibiliAudio.cacheLimitMb` | `512` | 缓存上限 |
 | `bilibiliAudio.lyricOffsetMs` | `0` | 歌词偏移 |
+| `bilibiliAudio.colorTheme` | `auto` | `auto` / `sakura` / `ocean` / `forest` / `sunset` / `violet` |
+| `bilibiliAudio.statusBar.showControls` | `true` | 状态栏播放控制按钮 |
+| `bilibiliAudio.statusBar.showTrack` | `true` | 状态栏曲目信息 |
+| `bilibiliAudio.statusBar.showLyrics` | `false` | 状态栏显示当前歌词行 |
+| `bilibiliAudio.preferWasmFfmpeg` | `true` | 优先使用 FFmpeg WASM |
+| `bilibiliAudio.favoriteFolderId` | `0` | 收藏目标收藏夹 ID，0 为 B 站默认收藏夹 |
+| `bilibiliAudio.requestTimeoutMs` | `15000` | 接口请求超时 |
+| `bilibiliAudio.enableExperimentalBilibiliApi` | `false` | 启用实验性 B 站 Web 接口 |
 
 ## FFmpeg
 
-VS Code Webview 可靠支持 WAV / MP3 / Ogg / FLAC。B 站常见的 AAC/MP4 音轨需要 FFmpeg 转码为 MP3 才能播放；FLAC 可以原生播放。
+VS Code Webview 可靠支持 WAV / MP3 / Ogg / FLAC。B 站常见的 AAC/MP4 音轨需要转码为 MP3 才能播放。
 
-1. 安装 FFmpeg（确保 `ffmpeg` 在 PATH 中），或
-2. 配置 `bilibiliAudio.ffmpegPath`。
-
-扩展不会捆绑 FFmpeg 二进制。未安装时播放会提示 `FFMPEG_NOT_FOUND`，设置页会显示检测状态。
+- **优先使用 FFmpeg WASM**（`@ffmpeg/ffmpeg`，在 Webview 内运行，已随扩展打包），可在设置中关闭。
+- **系统 FFmpeg 作为兜底**：WASM 不可用或失败时自动回退。安装 `ffmpeg` 到 PATH，或配置 `bilibiliAudio.ffmpegPath`。
+- 设置页会显示 FFmpeg 检测状态。
+- 由于内置 WASM 核心，VSIX 体积约 10MB。
 
 ## 隐私与凭据
 
@@ -81,7 +94,7 @@ VS Code Webview 可靠支持 WAV / MP3 / Ogg / FLAC。B 站常见的 AAC/MP4 音
 
 ```bash
 pnpm install
-pnpm build          # esbuild
+pnpm build          # esbuild + Tailwind CSS
 pnpm test           # Vitest
 pnpm typecheck
 pnpm lint
