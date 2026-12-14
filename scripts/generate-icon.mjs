@@ -8,22 +8,10 @@ import { dirname, join } from 'node:path';
 const SIZE = 256;
 const pixels = new Uint8Array(SIZE * SIZE * 4);
 
-const BACKGROUND = { r: 20, g: 21, b: 29 };
+const BACKGROUND = { r: 14, g: 15, b: 20 };
 const PINK = { r: 251, g: 114, b: 153 };
 const BLUE = { r: 78, g: 166, b: 234 };
-const WHITE = { r: 244, g: 244, b: 247 };
-
-// Geometry scaled from the 24px activity-bar icon (x10.6667), shifted +5px
-// vertically so the combined bounding box is centered on the canvas.
-const TV = { cx: 128, cy: 154.33, halfW: 101.33, halfH: 64, radius: 32 };
-const ANTENNA_1 = { ax: 90.67, ay: 93.53, bx: 69.33, by: 47.67 };
-const ANTENNA_2 = { ax: 165.33, ay: 93.53, bx: 186.67, by: 47.67 };
-const STEM = { ax: 117.33, ay: 191.67, bx: 117.33, by: 127.67 };
-const HEAD = { cx: 101.33, cy: 191.67, radius: 17.07 };
-const FLAG_1 = { ax: 117.33, ay: 127.67, bx: 149.33, by: 143.67 };
-const FLAG_2 = { ax: 149.33, ay: 143.67, bx: 117.33, by: 159.67 };
-
-const STROKE = 17.07;
+const WHITE = { r: 246, g: 246, b: 250 };
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -80,34 +68,25 @@ function draw() {
 
       blend(x, y, BACKGROUND, coverage(sdRoundedBox(px, py, 128, 128, 128, 128, 52)));
 
-      const tv = sdRoundedBox(px, py, TV.cx, TV.cy, TV.halfW, TV.halfH, TV.radius);
-      blend(x, y, PINK, coverage(Math.abs(tv) - STROKE / 2));
-
-      for (const antenna of [ANTENNA_1, ANTENNA_2]) {
-        blend(
-          x,
-          y,
-          PINK,
-          coverage(sdSegment(px, py, antenna.ax, antenna.ay, antenna.bx, antenna.by) - STROKE / 2),
-        );
+      // Solid TV body, then a dark screen cut-out.
+      const tv = sdRoundedBox(px, py, 128, 150, 94, 66, 30);
+      if (tv <= 0) {
+        blend(x, y, PINK, 1);
+      }
+      const screen = sdRoundedBox(px, py, 128, 150, 78, 50, 20);
+      if (screen <= 0) {
+        blend(x, y, BACKGROUND, 1);
       }
 
-      blend(x, y, WHITE, coverage(sdSegment(px, py, STEM.ax, STEM.ay, STEM.bx, STEM.by) - STROKE / 2));
-      blend(
-        x,
-        y,
-        WHITE,
-        coverage(Math.hypot(px - HEAD.cx, py - HEAD.cy) - HEAD.radius),
-      );
+      // Antennae.
+      blend(x, y, PINK, coverage(sdSegment(px, py, 96, 96, 72, 48) - 9));
+      blend(x, y, PINK, coverage(sdSegment(px, py, 160, 96, 184, 48) - 9));
 
-      for (const flag of [FLAG_1, FLAG_2]) {
-        blend(
-          x,
-          y,
-          BLUE,
-          coverage(sdSegment(px, py, flag.ax, flag.ay, flag.bx, flag.by) - STROKE / 2),
-        );
-      }
+      // Music note: head, stem, and a code-chevron flag.
+      blend(x, y, WHITE, coverage(Math.hypot(px - 104, py - 172) - 18));
+      blend(x, y, WHITE, coverage(sdSegment(px, py, 120, 172, 120, 112) - 9));
+      blend(x, y, BLUE, coverage(sdSegment(px, py, 120, 112, 150, 128) - 9));
+      blend(x, y, BLUE, coverage(sdSegment(px, py, 150, 128, 120, 144) - 9));
     }
   }
 }
