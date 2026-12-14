@@ -189,6 +189,10 @@ describe('parseWebviewMessage', () => {
     ).toEqual({ type: 'audio/state', trackId: 't1', playing: true });
     expect(parseWebviewMessage({ type: 'audio/state', trackId: 't1' })).toBeNull();
     expect(
+      parseWebviewMessage({ type: 'audio/seekable', trackId: 't1', seekable: false }),
+    ).toEqual({ type: 'audio/seekable', trackId: 't1', seekable: false });
+    expect(parseWebviewMessage({ type: 'audio/seekable', trackId: 't1' })).toBeNull();
+    expect(
       parseWebviewMessage({
         type: 'audio/timeupdate',
         trackId: 't1',

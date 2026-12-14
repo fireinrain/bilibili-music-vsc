@@ -101,6 +101,7 @@ export function Slider(props: {
   step?: number;
   disabled?: boolean;
   onInput: (value: number) => void;
+  onChange?: (value: number) => void;
 }) {
   const min = props.min ?? 0;
   const max = Math.max(props.max ?? 1, min);
@@ -120,6 +121,12 @@ export function Slider(props: {
         const target = event.currentTarget as HTMLInputElement;
         props.onInput(Number(target.value));
       }}
+      onChange=${props.onChange
+        ? (event: Event) => {
+            const target = event.currentTarget as HTMLInputElement;
+            props.onChange?.(Number(target.value));
+          }
+        : undefined}
     />
   </label>`;
 }

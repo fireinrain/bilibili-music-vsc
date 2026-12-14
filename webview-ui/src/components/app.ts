@@ -30,6 +30,8 @@ export function App() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const blobUrlRef = useRef<string | null>(null);
   const pauseReportTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const seekableReport = useRef<boolean | null>(null);
+  const seekableTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTimeUpdate = useRef(0);
   const session = state.session;
   const playback = state.playback;
@@ -225,9 +227,41 @@ export function App() {
 
   useEffect(() => {
     clearPauseReport();
+    seekableReport.current = null;
+    if (seekableTimer.current !== null) {
+      clearTimeout(seekableTimer.current);
+      seekableTimer.current = null;
+    }
   }, [session?.trackId]);
 
-  useEffect(() => () => clearPauseReport(), []);
+  useEffect(
+    () => () => {
+      clearPauseReport();
+      if (seekableTimer.current !== null) {
+        clearTimeout(seekableTimer.current);
+      }
+    },
+    [],
+  );
+
+  const scheduleSeekableCheck = (): void => {
+    if (seekableTimer.current !== null) {
+      clearTimeout(seekableTimer.current);
+    }
+    seekableTimer.current = setTimeout(() => {
+      seekableTimer.current = null;
+      const audio = audioRef.current;
+      if (!audio || !session) {
+        return;
+      }
+      const seekable = audio.seekable.length > 0;
+      if (seekableReport.current === seekable) {
+        return;
+      }
+      seekableReport.current = seekable;
+      postToHost({ type: 'audio/seekable', trackId: session.trackId, seekable });
+    }, 800);
+  };
 
   const handlePlay = (): void => {
     clearPauseReport();
@@ -351,6 +385,9 @@ export function App() {
       onEnded=${handleEnded}
       onPlay=${handlePlay}
       onPause=${handlePause}
+      onLoadedMetadata=${scheduleSeekableCheck}
+      onProgress=${scheduleSeekableCheck}
+      onSeeked=${scheduleSeekableCheck}
       onError=${handleError}
     ></audio>
 

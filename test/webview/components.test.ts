@@ -226,6 +226,22 @@ describe('PlayerView', () => {
     expect(commands).toEqual([{ type: 'sleepTimer', minutes: 25, action: 'pause' }]);
   });
 
+  it('commits a seek only when the drag ends', () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${PlayerView} state=${playerState()} send=${(command: PlayerCommand) => commands.push(command)} />`,
+    );
+    const slider = root.querySelector<HTMLInputElement>('input[aria-label="播放进度"]');
+    expect(slider).not.toBeNull();
+    if (slider) {
+      slider.value = '42';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(commands).toEqual([]);
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    expect(commands).toEqual([{ type: 'seek', seconds: 42 }]);
+  });
+
   it('disables the progress slider for transcoded tracks', () => {
     const state = playerState();
     state.playback = { ...state.playback, canSeek: false };

@@ -190,6 +190,20 @@ describe('PlayerController', () => {
     expect(controller.view.status).not.toBe('error');
   });
 
+  it('honors runtime seekability reports', async () => {
+    const { controller, preparer } = setup();
+    await controller.playTrack(0);
+    controller.setSeekable(false);
+    expect(controller.view.canSeek).toBe(false);
+    controller.setSeekable(true);
+    expect(controller.view.canSeek).toBe(true);
+
+    preparer.prepared = { ...preparer.prepared, seekable: false };
+    await controller.playTrack(0);
+    controller.setSeekable(true);
+    expect(controller.view.canSeek).toBe(false);
+  });
+
   it('tracks time updates and clamps seeks', async () => {
     const { controller, output } = setup();
     await controller.playTrack(0);

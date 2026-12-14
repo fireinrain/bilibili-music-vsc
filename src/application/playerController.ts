@@ -65,6 +65,7 @@ export class PlayerController {
   private positionSeconds = 0;
   private durationSeconds: number | null = null;
   private canSeek = true;
+  private sourceSeekable = true;
   private errorMessage: string | null = null;
   private requestId = 0;
 
@@ -115,7 +116,8 @@ export class PlayerController {
         return;
       }
       this.durationSeconds = prepared.durationSeconds ?? current.durationSeconds ?? null;
-      this.canSeek = prepared.seekable ?? true;
+      this.sourceSeekable = prepared.seekable ?? true;
+      this.canSeek = this.sourceSeekable;
       this.positionSeconds = 0;
       this.status = 'loading';
       this.emit();
@@ -233,6 +235,16 @@ export class PlayerController {
     this.emit();
   }
 
+  /** Runtime report from the audio element; never enables an unseekable source. */
+  setSeekable(seekable: boolean): void {
+    const next = this.sourceSeekable ? seekable : false;
+    if (this.canSeek === next) {
+      return;
+    }
+    this.canSeek = next;
+    this.emit();
+  }
+
   onTimeUpdate(positionSeconds: number, durationSeconds: number): void {
     this.positionSeconds = Math.max(0, positionSeconds);
     if (Number.isFinite(durationSeconds) && durationSeconds > 0) {
@@ -284,6 +296,7 @@ export class PlayerController {
     this.positionSeconds = 0;
     this.durationSeconds = null;
     this.canSeek = true;
+    this.sourceSeekable = true;
     this.errorMessage = null;
     this.emit();
   }

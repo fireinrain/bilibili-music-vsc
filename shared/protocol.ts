@@ -270,6 +270,7 @@ export type WebviewToHostMessage =
   | { type: 'audio/error'; trackId: string; code?: number; message?: string }
   | { type: 'audio/timeupdate'; trackId: string; positionSeconds: number; durationSeconds: number }
   | { type: 'audio/state'; trackId: string; playing: boolean }
+  | { type: 'audio/seekable'; trackId: string; seekable: boolean }
   | { type: 'audio/volumechange'; volume: number; muted: boolean }
   | { type: 'audio/wasmFallback'; trackId: string };
 
@@ -499,6 +500,10 @@ export function parseWebviewMessage(value: unknown): WebviewToHostMessage | null
     case 'audio/state':
       return isShortString(value.trackId) && typeof value.playing === 'boolean'
         ? { type: 'audio/state', trackId: value.trackId, playing: value.playing }
+        : null;
+    case 'audio/seekable':
+      return isShortString(value.trackId) && typeof value.seekable === 'boolean'
+        ? { type: 'audio/seekable', trackId: value.trackId, seekable: value.seekable }
         : null;
     case 'audio/volumechange':
       return isFiniteNumber(value.volume) && value.volume >= 0 && value.volume <= 1 && typeof value.muted === 'boolean'

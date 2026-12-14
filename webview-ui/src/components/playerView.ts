@@ -1,6 +1,5 @@
 import { html } from 'htm/preact';
-import { useState } from 'preact/hooks';
-import type { PlayerCommand, PlaybackStatus } from '../../../shared/protocol';import { formatClock } from '../../../shared/time';
+import { useEffect, useState } from 'preact/hooks';import type { PlayerCommand, PlaybackStatus } from '../../../shared/protocol';import { formatClock } from '../../../shared/time';
 import type { WebviewState } from '../store/state';
 import { Icon } from './icons';
 import { EmptyState, IconButton, Slider } from './common';
@@ -24,11 +23,34 @@ const STATUS_LABELS: Record<PlaybackStatus, string> = {
 export function PlayerView(props: { state: WebviewState; send: (command: PlayerCommand) => void }) {
   const { queue, playback, lyrics, parts, sleepTimer, wasmBusy } = props.state;
   const [panel, setPanel] = useState<'lyrics' | 'queue'>('lyrics');
+  const [scrubSeconds, setScrubSeconds] = useState<number | null>(null);
 
   const track = queue.currentIndex === null ? null : (queue.items[queue.currentIndex] ?? null);
   const duration = playback.durationSeconds ?? track?.durationSeconds ?? null;
   const canSeek = (playback.canSeek ?? true) && duration !== null && duration > 0;
   const playing = playback.status === 'playing';
+  const displaySeconds = scrubSeconds ?? playback.positionSeconds;
+
+  useEffect(() => {
+    if (scrubSeconds === null) {
+      return;
+    }
+    if (Math.abs(playback.positionSeconds - scrubSeconds) < 0.75) {
+      setScrubSeconds(null);
+    }
+  }, [playback.positionSeconds, scrubSeconds]);
+
+  useEffect(() => {
+    if (scrubSeconds === null) {
+      return;
+    }
+    const timer = setTimeout(() => setScrubSeconds(null), 2000);
+    return () => clearTimeout(timer);
+  }, [scrubSeconds]);
+
+  useEffect(() => {
+    setScrubSeconds(null);
+  }, [queue.currentItemId]);
 
   return html`<section class="bm-player flex min-h-0 flex-1 flex-col">
     <div
@@ -137,12 +159,16 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
       <div class="flex flex-col gap-0.5">
         <${Slider}
           label="播放进度"
-          value=${playback.positionSeconds}
+          value=${displaySeconds}
           min=${0}
           max=${duration ?? 1}
           step=${0.5}
           disabled=${!canSeek}
-          onInput=${(value: number) => props.send({ type: 'seek', seconds: value })}
+          onInput=${(value: number) => setScrubSeconds(value)}
+          onChange=${(value: number) => {
+            setScrubSeconds(value);
+            props.send({ type: 'seek', seconds: value });
+          }}
         />
         <div class="flex justify-between text-[10px] text-muted tabular-nums">
           <span>${formatClock(playback.positionSeconds)}</span>

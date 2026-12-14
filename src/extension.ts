@@ -1262,6 +1262,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         player.markPaused();
       }
     },
+    onAudioSeekable: (trackId, seekable) => {
+      if (trackId === queue.view.currentItem?.id) {
+        player.setSeekable(seekable);
+      }
+    },
     onWasmFallback: async (trackId) => {
       if (trackId !== queue.view.currentItem?.id) {
         return;
