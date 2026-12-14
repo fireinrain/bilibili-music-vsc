@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.33
+
+- 图标体积优化：扩展图标 PNG 缩至 256×256（260KB → 约 16KB），Activity Bar SVG 声明为 24×24，设计不变
+
 ## 0.0.32
 
 - 更新插件图标资源（Activity Bar SVG 与扩展图标 PNG）
