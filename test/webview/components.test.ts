@@ -180,7 +180,7 @@ describe('PlayerView', () => {
     expect(rows[0]?.textContent).toContain('Main theme');
   });
 
-  it('shows the sleep timer countdown and cancels it', () => {
+  it('shows the sleep timer countdown and cancels it from the player', async () => {
     const commands: PlayerCommand[] = [];
     const state = playerState();
     state.sleepTimer = { active: true, endsAt: Date.now() + 65_000, action: 'pause' };
@@ -191,8 +191,33 @@ describe('PlayerView', () => {
       />`,
     );
     expect(root.textContent).toMatch(/\d+:\d{2}/);
-    root.querySelector<HTMLButtonElement>('button[aria-label="取消睡眠定时"]')?.click();
+
+    root.querySelector<HTMLButtonElement>('button[title^="睡眠定时"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    root.querySelector<HTMLButtonElement>('button[title="取消定时"]')?.click();
     expect(commands).toEqual([{ type: 'sleepTimer/cancel' }]);
+  });
+
+  it('sets a custom sleep timer from the player', async () => {
+    const commands: PlayerCommand[] = [];
+    const root = mount(
+      html`<${PlayerView} state=${playerState()} send=${(command: PlayerCommand) => commands.push(command)} />`,
+    );
+
+    root.querySelector<HTMLButtonElement>('button[title="睡眠定时"]')?.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const input = root.querySelector<HTMLInputElement>(
+      'input[aria-label="自定义睡眠定时（分钟）"]',
+    );
+    expect(input).not.toBeNull();
+    if (input) {
+      input.value = '25';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    root.querySelector<HTMLButtonElement>('button[title="设置"]')?.click();
+
+    expect(commands).toEqual([{ type: 'sleepTimer', minutes: 25, action: 'pause' }]);
   });
 
   it('disables the progress slider for transcoded tracks', () => {
@@ -217,7 +242,6 @@ describe('SettingsView', () => {
         auth=${null}
         cacheStats=${{ sizeBytes: 1024, limitBytes: 2048, count: 2 }}
         settingsInfo=${null}
-        sleepTimer=${null}
         send=${(command: PlayerCommand) => commands.push(command)}
         onCloseAuth=${() => undefined}
       />`,
@@ -244,7 +268,6 @@ describe('SettingsView', () => {
           statusBarLyrics: false,
           ffmpeg: { available: false },
         }}
-        sleepTimer=${null}
         send=${(command: PlayerCommand) => commands.push(command)}
         onCloseAuth=${() => undefined}
       />`,
@@ -275,50 +298,6 @@ describe('SettingsView', () => {
     ]);
   });
 
-  it('sets a custom sleep timer', async () => {
-    const commands: PlayerCommand[] = [];
-    const root = mount(
-      html`<${SettingsView}
-        account=${null}
-        auth=${null}
-        cacheStats=${null}
-        settingsInfo=${null}
-        sleepTimer=${null}
-        send=${(command: PlayerCommand) => commands.push(command)}
-        onCloseAuth=${() => undefined}
-      />`,
-    );
-
-    const input = root.querySelector<HTMLInputElement>(
-      'input[aria-label="自定义睡眠定时（分钟）"]',
-    );
-    expect(input).not.toBeNull();
-    if (input) {
-      input.value = '25';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    root.querySelector<HTMLButtonElement>('button[title="设置"]')?.click();
-
-    expect(commands).toEqual([{ type: 'sleepTimer', minutes: 25, action: 'pause' }]);
-  });
-
-  it('cancels an active sleep timer', () => {
-    const commands: PlayerCommand[] = [];
-    const root = mount(
-      html`<${SettingsView}
-        account=${null}
-        auth=${null}
-        cacheStats=${null}
-        settingsInfo=${null}
-        sleepTimer=${{ active: true, endsAt: Date.now() + 60_000, action: 'pause' }}
-        send=${(command: PlayerCommand) => commands.push(command)}
-        onCloseAuth=${() => undefined}
-      />`,
-    );
-    root.querySelector<HTMLButtonElement>('button[title="取消"]')?.click();
-    expect(commands).toEqual([{ type: 'sleepTimer/cancel' }]);
-  });
 });
 
 describe('LibraryView', () => {  it('replays a recent track with its page', () => {

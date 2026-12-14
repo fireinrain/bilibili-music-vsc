@@ -222,7 +222,6 @@ export function App() {
             auth=${state.auth}
             cacheStats=${state.cacheStats}
             settingsInfo=${state.settingsInfo}
-            sleepTimer=${state.sleepTimer}
             send=${send}
             onCloseAuth=${() => {
               dispatch({ type: 'ui/closeAuth' });

@@ -3,12 +3,12 @@ import { useState } from 'preact/hooks';
 import type { PlayerCommand, PlaybackStatus, QueueMode } from '../../../shared/protocol';
 import { formatClock } from '../../../shared/time';
 import type { WebviewState } from '../store/state';
-import { formatRemaining, useSleepTimerRemaining } from '../store/sleepTimer';
 import { Icon } from './icons';
 import { EmptyState, IconButton, Slider } from './common';
 import { LyricsPanel } from './lyricsPanel';
 import { PartSelector } from './partSelector';
 import { QueuePanel } from './queuePanel';
+import { SleepControl } from './sleepControl';
 
 const STATUS_LABELS: Record<PlaybackStatus, string> = {
   idle: '空闲',
@@ -31,25 +31,6 @@ function nextMode(mode: QueueMode): QueueMode {
     case 'shuffle':
       return 'sequence';
   }
-}
-
-function SleepTimerPill(props: { endsAt: number; onCancel: () => void }) {
-  const remaining = useSleepTimerRemaining(props.endsAt);
-  return html`<div
-    class="flex items-center justify-center gap-1.5 self-center rounded-full border border-line bg-raised px-2.5 py-0.5 text-[10.5px] text-muted"
-  >
-    <${Icon} name="sleep" size=${12} />
-    <span class="tabular-nums">${formatRemaining(remaining)}</span>
-    <button
-      type="button"
-      class="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent hover:bg-hover"
-      aria-label="取消睡眠定时"
-      title="取消睡眠定时"
-      onClick=${props.onCancel}
-    >
-      <${Icon} name="close" size=${10} />
-    </button>
-  </div>`;
 }
 
 export function PlayerView(props: { state: WebviewState; send: (command: PlayerCommand) => void }) {
@@ -109,13 +90,6 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
       </div>
 
       <${PartSelector} parts=${parts} send=${props.send} />
-
-      ${sleepTimer?.active && sleepTimer.endsAt !== undefined
-        ? html`<${SleepTimerPill}
-            endsAt=${sleepTimer.endsAt}
-            onCancel=${() => props.send({ type: 'sleepTimer/cancel' })}
-          />`
-        : null}
 
       <div class="flex gap-0.5 border-b border-line" role="tablist" aria-label="播放器面板">
         <button
@@ -231,6 +205,7 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
           active=${queue.mode !== 'sequence'}
           onClick=${() => props.send({ type: 'mode', value: nextMode(queue.mode) })}
         />
+        <${SleepControl} timer=${sleepTimer} send=${props.send} />
         <div class="flex items-center gap-1">
           <input
             class="m-0 h-4 w-[54px] cursor-pointer accent-accent"
