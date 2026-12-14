@@ -18,8 +18,7 @@ import { buildImportQuery, matchImportTrack, parsePlaylistContent } from './appl
 import { registerCommands } from './commands/registerCommands';
 import { SETTINGS_SECTION, readSettings, type ExtensionSettings } from './configuration/settings';
 import { PlayerError } from './domain/errors';
-import { appendHistory, remoteOnlyCollections } from './domain/library';
-import type { PlayableItem, PlayHistoryEntry, VideoMetadata, CommentItem } from './domain/models';
+import { appendHistory, remoteOnlyCollections } from './domain/library';import type { PlayableItem, PlayHistoryEntry, VideoMetadata, CommentItem } from './domain/models';
 import type { FavoriteFolder } from './providers/mediaProvider';
 import { toggleRepeatMode, toggleShuffleMode } from './domain/models';import { buildCookieHeader } from './domain/session';
 import { AudioGateway } from './playback/audioGateway';
@@ -31,6 +30,8 @@ import { BilibiliHttpClient } from './providers/bilibili/bilibiliHttpClient';
 import { PassportProvider } from './providers/bilibili/bilibiliPassport';
 import { BilibiliProvider } from './providers/bilibili/bilibiliProvider';
 import { parseBilibiliInput } from './providers/bilibili/bilibiliUrlParser';
+import { classifySearchInput } from './providers/bilibili/bilibiliSearchInput';
+import { formatDuration } from './domain/format';
 import { PlayerStateRepository } from './storage/playerStateRepository';
 import { SecretRepository } from './storage/secretRepository';
 import { ResumePositionStore } from './storage/resumePositionStore';
@@ -812,6 +813,48 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     resultType: 'video' | 'user',
   ): Promise<void> {
     if (resultType === 'video') {
+      if (page === 1) {
+        const classified = classifySearchInput(query);
+        if (classified.kind === 'media') {
+          await searchService.recordHistory(query);
+          try {
+            const video = await provider.resolveVideo(classified.media);
+            const firstPage = video.pages[0];
+            const durationSeconds = firstPage?.durationSeconds ?? video.durationSeconds;
+            const view: SearchView = {
+              query,
+              resultType: 'video',
+              page: 1,
+              hasMore: false,
+              videos: [
+                {
+                  aid: video.aid,
+                  bvid: video.bvid,
+                  title: video.title,
+                  author: video.uploaderName,
+                  ...(video.coverUrl ? { coverUrl: video.coverUrl } : {}),
+                  durationText: formatDuration(durationSeconds),
+                },
+              ],
+              history: [...searchService.history],
+            };
+            post({ type: 'search/results', search: view });
+          } catch (error) {
+            post({
+              type: 'search/results',
+              search: {
+                query,
+                resultType: 'video',
+                page: 1,
+                hasMore: false,
+                error: error instanceof PlayerError ? error.message : '视频解析失败',
+                history: [...searchService.history],
+              },
+            });
+          }
+          return;
+        }
+      }
       const result = await searchService.searchVideos(query, page);
       await searchService.recordHistory(query);
       const view = {

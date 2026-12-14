@@ -203,6 +203,16 @@ const CATALOG: Readonly<Record<string, Translation>> = {
     en: 'Search Bilibili',
     ja: 'B 站を検索',
   },
+  '搜索关键词、B 站链接、BV/AV 号': {
+    'zh-TW': '搜尋關鍵字、B 站連結、BV/AV 號',
+    en: 'Search keywords, Bilibili links, BV/AV',
+    ja: 'キーワード・B 站リンク・BV/AV を検索',
+  },
+  '输入关键词或 B 站链接后回车': {
+    'zh-TW': '輸入關鍵字或 B 站連結後按 Enter',
+    en: 'Type a keyword or a Bilibili link, then press Enter',
+    ja: 'キーワードまたは B 站リンクを入力して Enter',
+  },
   '输入关键词后回车': {
     'zh-TW': '輸入關鍵詞後按 Enter',
     en: 'Type a keyword and press Enter',

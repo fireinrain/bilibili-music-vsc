@@ -99,7 +99,7 @@ export function SearchView(props: {
     >
       <${SearchField}
         value=${query}
-        placeholder="搜索 B 站视频或 UP 主"
+        placeholder="搜索关键词、B 站链接、BV/AV 号"
         ariaLabel="搜索"
         onInput=${(value: string) => {
           setQuery(value);
@@ -203,7 +203,7 @@ export function SearchView(props: {
     ${!search || (!search.videos?.length && !search.users?.length)
       ? html`<${EmptyState}
           title=${search ? '没有结果' : '搜索 B 站内容'}
-          detail="输入关键词后回车"
+          detail="输入关键词或 B 站链接后回车"
           icon="search"
         />`
       : html`<div class="flex flex-col gap-px">
