@@ -1,7 +1,6 @@
 import { html } from 'htm/preact';
 import { useState } from 'preact/hooks';
-import type { PlayerCommand, PlaybackStatus, QueueMode } from '../../../shared/protocol';
-import { formatClock } from '../../../shared/time';
+import type { PlayerCommand, PlaybackStatus } from '../../../shared/protocol';import { formatClock } from '../../../shared/time';
 import type { WebviewState } from '../store/state';
 import { Icon } from './icons';
 import { EmptyState, IconButton, Slider } from './common';
@@ -21,17 +20,6 @@ const STATUS_LABELS: Record<PlaybackStatus, string> = {
   ended: '播放结束',
   error: '播放出错',
 };
-
-function nextMode(mode: QueueMode): QueueMode {
-  switch (mode) {
-    case 'sequence':
-      return 'singleRepeat';
-    case 'singleRepeat':
-      return 'shuffle';
-    case 'shuffle':
-      return 'sequence';
-  }
-}
 
 export function PlayerView(props: { state: WebviewState; send: (command: PlayerCommand) => void }) {
   const { queue, playback, lyrics, parts, sleepTimer, wasmBusy } = props.state;
@@ -208,7 +196,7 @@ export function PlayerView(props: { state: WebviewState; send: (command: PlayerC
           icon=${queue.mode === 'singleRepeat' ? 'repeatOne' : 'repeat'}
           title="循环模式"
           active=${queue.mode !== 'sequence'}
-          onClick=${() => props.send({ type: 'mode', value: nextMode(queue.mode) })}
+          onClick=${() => props.send({ type: 'mode/cycle' })}
         />
         <${SleepControl} timer=${sleepTimer} send=${props.send} />
         <div class="flex items-center gap-1">

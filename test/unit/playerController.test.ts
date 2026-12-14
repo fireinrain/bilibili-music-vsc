@@ -202,8 +202,20 @@ describe('PlayerController', () => {
     expect(output.seeks).toEqual([100, 0]);
   });
 
-  it('notifies when a track starts', async () => {
-    const { controller, started } = setup();
+  it('reflects the real audio state', async () => {
+    const { controller } = setup();
+    await controller.playTrack(0);
+    controller.markPaused();
+    expect(controller.view.status).toBe('paused');
+    controller.markPlaying();
+    expect(controller.view.status).toBe('playing');
+
+    controller.markPaused();
+    controller.markPaused();
+    expect(controller.view.status).toBe('paused');
+  });
+
+  it('notifies when a track starts', async () => {    const { controller, started } = setup();
     await controller.playTrack(0);
     expect(started).toHaveLength(1);
     await controller.resume();

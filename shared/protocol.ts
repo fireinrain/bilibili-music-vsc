@@ -221,6 +221,7 @@ export type PlayerCommand =
   | { type: 'mute' }
   | { type: 'speed'; value: number }
   | { type: 'mode'; value: QueueMode }
+  | { type: 'mode/cycle' }
   | { type: 'queue/remove'; index: number }
   | { type: 'queue/move'; from: number; to: number }
   | { type: 'queue/clear' }
@@ -268,6 +269,7 @@ export type WebviewToHostMessage =
   | { type: 'audio/ended'; trackId: string }
   | { type: 'audio/error'; trackId: string; code?: number; message?: string }
   | { type: 'audio/timeupdate'; trackId: string; positionSeconds: number; durationSeconds: number }
+  | { type: 'audio/state'; trackId: string; playing: boolean }
   | { type: 'audio/volumechange'; volume: number; muted: boolean }
   | { type: 'audio/wasmFallback'; trackId: string };
 
@@ -346,6 +348,7 @@ const COMMAND_SCHEMA: Readonly<Record<string, Readonly<Record<string, FieldKind>
   mute: {},
   speed: { value: 'number' },
   mode: { value: 'mode' },
+  'mode/cycle': {},
   'queue/remove': { index: 'index' },
   'queue/move': { from: 'index', to: 'index' },
   'queue/clear': {},
@@ -491,6 +494,10 @@ export function parseWebviewMessage(value: unknown): WebviewToHostMessage | null
             positionSeconds: value.positionSeconds,
             durationSeconds: value.durationSeconds,
           }
+        : null;
+    case 'audio/state':
+      return isShortString(value.trackId) && typeof value.playing === 'boolean'
+        ? { type: 'audio/state', trackId: value.trackId, playing: value.playing }
         : null;
     case 'audio/volumechange':
       return isFiniteNumber(value.volume) && value.volume >= 0 && value.volume <= 1 && typeof value.muted === 'boolean'

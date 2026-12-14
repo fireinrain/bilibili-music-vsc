@@ -161,7 +161,12 @@ export function App() {
       void audio
         .play()
         .then(() => setNeedsGesture(false))
-        .catch(() => setNeedsGesture(true));
+        .catch(() => {
+          setNeedsGesture(true);
+          if (session) {
+            postToHost({ type: 'audio/state', trackId: session.trackId, playing: false });
+          }
+        });
     }
   }, [
     playback.status,
@@ -206,6 +211,20 @@ export function App() {
     if (session) {
       postToHost({ type: 'audio/ended', trackId: session.trackId });
     }
+  };
+
+  const handlePlay = (): void => {
+    if (session) {
+      postToHost({ type: 'audio/state', trackId: session.trackId, playing: true });
+    }
+  };
+
+  const handlePause = (): void => {
+    const audio = audioRef.current;
+    if (!session || audio?.ended) {
+      return;
+    }
+    postToHost({ type: 'audio/state', trackId: session.trackId, playing: false });
   };
 
   const handleError = (): void => {
@@ -304,6 +323,8 @@ export function App() {
       preload="auto"
       onTimeUpdate=${handleTimeUpdate}
       onEnded=${handleEnded}
+      onPlay=${handlePlay}
+      onPause=${handlePause}
       onError=${handleError}
     ></audio>
 

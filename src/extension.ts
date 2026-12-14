@@ -19,6 +19,7 @@ import { SETTINGS_SECTION, readSettings, type ExtensionSettings } from './config
 import { PlayerError } from './domain/errors';
 import { appendHistory } from './domain/library';
 import type { PlayableItem, PlayHistoryEntry, VideoMetadata } from './domain/models';
+import { nextQueueMode } from './domain/models';
 import { buildCookieHeader } from './domain/session';
 import { AudioGateway } from './playback/audioGateway';
 import type { AudioSessionTranscode } from './playback/audioSession';
@@ -947,6 +948,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       case 'mode':
         player.setMode(command.value);
         return;
+      case 'mode/cycle':
+        player.setMode(nextQueueMode(queue.view.mode));
+        return;
       case 'queue/remove':
         queue.remove(command.index);
         return;
@@ -1245,6 +1249,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (trackId === queue.view.currentItem?.id) {
         player.onTimeUpdate(position, duration);
         updateStatusBarLyric();
+      }
+    },
+    onAudioState: (trackId, playing) => {
+      if (trackId !== queue.view.currentItem?.id) {
+        return;
+      }
+      if (playing) {
+        player.markPlaying();
+      } else {
+        player.markPaused();
       }
     },
     onWasmFallback: async (trackId) => {

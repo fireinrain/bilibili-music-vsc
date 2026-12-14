@@ -215,6 +215,24 @@ export class PlayerController {
     this.emit();
   }
 
+  /** Reflects the real <audio> state, which may differ from the requested state. */
+  markPlaying(): void {
+    if (this.status === 'playing') {
+      return;
+    }
+    this.errorMessage = null;
+    this.status = 'playing';
+    this.emit();
+  }
+
+  markPaused(): void {
+    if (this.status !== 'playing' && this.status !== 'buffering') {
+      return;
+    }
+    this.status = 'paused';
+    this.emit();
+  }
+
   onTimeUpdate(positionSeconds: number, durationSeconds: number): void {
     this.positionSeconds = Math.max(0, positionSeconds);
     if (Number.isFinite(durationSeconds) && durationSeconds > 0) {

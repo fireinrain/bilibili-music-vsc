@@ -124,6 +124,9 @@ describe('parseWebviewMessage', () => {
       parseWebviewMessage({ type: 'command', command: { type: 'auth/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'auth/cancel' } });
     expect(
+      parseWebviewMessage({ type: 'command', command: { type: 'mode/cycle' } }),
+    ).toEqual({ type: 'command', command: { type: 'mode/cycle' } });
+    expect(
       parseWebviewMessage({ type: 'command', command: { type: 'sleepTimer/cancel' } }),
     ).toEqual({ type: 'command', command: { type: 'sleepTimer/cancel' } });
     expect(
@@ -181,6 +184,10 @@ describe('parseWebviewMessage', () => {
       trackId: 't1',
     });
     expect(parseWebviewMessage({ type: 'audio/wasmFallback' })).toBeNull();
+    expect(
+      parseWebviewMessage({ type: 'audio/state', trackId: 't1', playing: true }),
+    ).toEqual({ type: 'audio/state', trackId: 't1', playing: true });
+    expect(parseWebviewMessage({ type: 'audio/state', trackId: 't1' })).toBeNull();
     expect(
       parseWebviewMessage({
         type: 'audio/timeupdate',
